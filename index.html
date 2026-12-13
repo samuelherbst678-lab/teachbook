@@ -714,6 +714,48 @@
     sprechstunde:      { label: 'Sprechstunde', color: 'Grün' }
   };
 
+  const OBERSTUFE_MAP = [
+    { minPts: 14.5, ptsLabel: '15', gradeLabel: '1+' },
+    { minPts: 13.5, ptsLabel: '14', gradeLabel: '1' },
+    { minPts: 12.5, ptsLabel: '13', gradeLabel: '1-' },
+    { minPts: 11.5, ptsLabel: '12', gradeLabel: '2+' },
+    { minPts: 10.5, ptsLabel: '11', gradeLabel: '2' },
+    { minPts: 9.5,  ptsLabel: '10', gradeLabel: '2-' },
+    { minPts: 8.5,  ptsLabel: '9',  gradeLabel: '3+' },
+    { minPts: 7.5,  ptsLabel: '8',  gradeLabel: '3' },
+    { minPts: 6.5,  ptsLabel: '7',  gradeLabel: '3-' },
+    { minPts: 5.5,  ptsLabel: '6',  gradeLabel: '4+' },
+    { minPts: 4.5,  ptsLabel: '5',  gradeLabel: '4' },
+    { minPts: 3.5,  ptsLabel: '4',  gradeLabel: '4-' },
+    { minPts: 2.5,  ptsLabel: '3',  gradeLabel: '5+' },
+    { minPts: 1.5,  ptsLabel: '2',  gradeLabel: '5' },
+    { minPts: 0.5,  ptsLabel: '1',  gradeLabel: '5-' },
+    { minPts: -1,   ptsLabel: '0',  gradeLabel: '6' }
+  ];
+
+  function isOberstufeClass(cls) {
+    if (!cls || !cls.name) return false;
+    return /\b(Q12|Q13)\b/i.test(cls.name.trim()) || /^(Q12|Q13)/i.test(cls.name.trim());
+  }
+
+  function pointsToGradeInParens(pts) {
+    if (pts === null || pts === undefined || isNaN(pts)) return '';
+    const found = OBERSTUFE_MAP.find(item => pts + 1e-9 >= item.minPts);
+    return found ? `(${found.gradeLabel})` : '(6)';
+  }
+
+  function formatOberstufeSingle(val) {
+    if (val === null || val === undefined || isNaN(val)) return '—';
+    const numStr = String(val).replace('.', ',');
+    return `${numStr} ${pointsToGradeInParens(val)}`;
+  }
+
+  function formatOberstufeAvg(val) {
+    const t = truncateTwo(val);
+    if (t === null) return '—';
+    return `${t.toFixed(2).replace('.', ',')} ${pointsToGradeInParens(t)}`;
+  }
+
   function defaultData() {
     return {
       theme: 'system',
@@ -898,8 +940,8 @@
     const cls = year ? year.classes.find(c => c.id === navState.selectedClassId) : null;
     const subj = appData.subjects.find(s => s.id === navState.selectedSubjectId);
     const student = cls ? cls.students.find(st => st.id === navState.selectedStudentId) : null;
+    const oberstufe = isOberstufeClass(cls);
 
-    // Notenschlüssel-Rechner Button immer im Klassenbuch-Header verfügbar
     const calcBtn = `<button class="small" onclick="openCalculatorView()">🧮 Notenschlüssel</button>`;
 
     if (navState.kbStep === 'calculator') {
@@ -949,12 +991,13 @@
       } else {
         html += `<div class="tile-grid">`;
         year.classes.forEach(c => {
+          const isOs = isOberstufeClass(c);
           html += `<div class="tile" onclick="navState.selectedClassId='${c.id}'; navState.kbStep='subjects'; render();">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <strong style="font-size:1.2rem;">Klasse ${c.name}</strong>
               <button class="small" onclick="event.stopPropagation(); modalEditClassSubjects('${year.id}', '${c.id}')">Fächer</button>
             </div>
-            <div class="muted">${c.students.length} Schüler · ${c.subjectIds.length} Fach/Fächer</div>
+            <div class="muted">${c.students.length} Schüler · ${c.subjectIds.length} Fach/Fächer${isOs ? ' · Notenpunkte' : ''}</div>
           </div>`;
         });
         html += `</div>`;
@@ -1002,14 +1045,16 @@
       } else {
         cls.students.forEach(st => {
           const calc = calcStudentGrades(st, subj.id);
+          const avgDisplay = oberstufe
+            ? (calc.totalAvg !== null ? formatOberstufeAvg(calc.totalAvg) : '—')
+            : `${formatTruncated(calc.totalAvg)} (Note ${roundGradeInt(calc.totalAvg)})`;
           html += `<div class="student-row gender-${st.gender}" onclick="navState.selectedStudentId='${st.id}'; navState.studentSubTab='noten'; navState.kbStep='studentDetail'; render();">
             <div>
               <strong>${st.name}</strong>
               <span class="badge" style="margin-left:6px;">${st.gender}</span>
             </div>
             <div style="text-align:right;">
-              <div style="font-weight:800;">Schnitt: ${formatTruncated(calc.totalAvg)}</div>
-              <div class="muted" style="font-size:0.78rem;">Zeugnis: ${roundGradeInt(calc.totalAvg)}</div>
+              <div style="font-weight:800;">${oberstufe ? 'Schnitt: ' : 'Schnitt: '}${avgDisplay}</div>
             </div>
           </div>`;
         });
@@ -1024,7 +1069,7 @@
 
       let html = crumbs + `
         <div class="sub-tabs">
-          <div class="sub-tab ${navState.studentSubTab === 'noten' ? 'active' : ''}" onclick="navState.studentSubTab='noten'; render();">Noten</div>
+          <div class="sub-tab ${navState.studentSubTab === 'noten' ? 'active' : ''}" onclick="navState.studentSubTab='noten'; render();">${oberstufe ? 'Notenpunkte' : 'Noten'}</div>
           <div class="sub-tab ${navState.studentSubTab === 'mitarbeit' ? 'active' : ''}" onclick="navState.studentSubTab='mitarbeit'; render();">Mitarbeit</div>
           <div class="sub-tab ${navState.studentSubTab === 'anwesenheit' ? 'active' : ''}" onclick="navState.studentSubTab='anwesenheit'; render();">Anwesenheit</div>
         </div>
@@ -1032,42 +1077,49 @@
 
       if (navState.studentSubTab === 'noten') {
         const { record, saAvg, simpleAvg, totalAvg } = calcStudentGrades(student, subj.id);
+        const totalTxt = oberstufe
+          ? (totalAvg !== null ? formatOberstufeAvg(totalAvg) : '—')
+          : `${formatTruncated(totalAvg)} (Note ${roundGradeInt(totalAvg)})`;
+        const saTxt = oberstufe
+          ? (saAvg !== null ? formatOberstufeAvg(saAvg) : '—')
+          : `${formatTruncated(saAvg)} (Note ${roundGradeInt(saAvg)})`;
+        const simpleTxt = oberstufe
+          ? (simpleAvg !== null ? formatOberstufeAvg(simpleAvg) : '—')
+          : `${formatTruncated(simpleAvg)} (Note ${roundGradeInt(simpleAvg)})`;
+
         html += `
           <div class="avg-banner">
             <div class="avg-box main">
               <div class="lbl">Gesamtschnitt</div>
-              <div class="val">${formatTruncated(totalAvg)}</div>
-              <div class="lbl">Note: ${roundGradeInt(totalAvg)}</div>
+              <div class="val" style="font-size:1.15rem;">${totalTxt}</div>
             </div>
             <div class="avg-box">
               <div class="lbl">Doppelt (×2)</div>
-              <div class="val">${formatTruncated(saAvg)}</div>
-              <div class="lbl">Note: ${roundGradeInt(saAvg)}</div>
+              <div class="val" style="font-size:1.15rem;">${saTxt}</div>
             </div>
             <div class="avg-box">
               <div class="lbl">Einfach (×1)</div>
-              <div class="val">${formatTruncated(simpleAvg)}</div>
-              <div class="lbl">Note: ${roundGradeInt(simpleAvg)}</div>
+              <div class="val" style="font-size:1.15rem;">${simpleTxt}</div>
             </div>
           </div>
 
           <div class="card">
             <div class="card-title">
-              <span>Doppelt zählende Noten (×2)</span>
-              <button class="primary small" onclick="modalAddGrade('${year.id}','${cls.id}','${student.id}','${subj.id}','schulaufgaben')">+ Schulaufgabe</button>
+              <span>Doppelt zählende ${oberstufe ? 'Notenpunkte' : 'Noten'} (×2)</span>
+              <button class="primary small" onclick="modalAddGrade('${year.id}','${cls.id}','${student.id}','${subj.id}','schulaufgaben',${oberstufe})">+ Schulaufgabe</button>
             </div>
-            <div class="muted" style="margin-bottom:6px;">Schulaufgaben (Klick auf Note zeigt Datum):</div>
-            <div>${renderGradeChips(record.schulaufgaben, year.id, cls.id, student.id, subj.id, 'schulaufgaben')}</div>
+            <div class="muted" style="margin-bottom:6px;">Schulaufgaben (Klick auf Eintrag zeigt Datum):</div>
+            <div>${renderGradeChips(record.schulaufgaben, year.id, cls.id, student.id, subj.id, 'schulaufgaben', oberstufe)}</div>
           </div>
 
           <div class="card">
             <div class="card-title">
-              <span>Einfach zählende Noten (×1)</span>
+              <span>Einfach zählende ${oberstufe ? 'Notenpunkte' : 'Noten'} (×1)</span>
             </div>
-            ${renderSimpleCategory('Exen', 'exen', record.exen, year.id, cls.id, student.id, subj.id)}
-            ${renderSimpleCategory('Unterrichtsbeiträge', 'ub', record.ub, year.id, cls.id, student.id, subj.id)}
-            ${renderSimpleCategory('Abfragen', 'abfragen', record.abfragen, year.id, cls.id, student.id, subj.id)}
-            ${renderSimpleCategory('Sonstiges (z. B. Referate)', 'sonstiges', record.sonstiges, year.id, cls.id, student.id, subj.id)}
+            ${renderSimpleCategory('Exen', 'exen', record.exen, year.id, cls.id, student.id, subj.id, oberstufe)}
+            ${renderSimpleCategory('Unterrichtsbeiträge', 'ub', record.ub, year.id, cls.id, student.id, subj.id, oberstufe)}
+            ${renderSimpleCategory('Abfragen', 'abfragen', record.abfragen, year.id, cls.id, student.id, subj.id, oberstufe)}
+            ${renderSimpleCategory('Sonstiges (z. B. Referate)', 'sonstiges', record.sonstiges, year.id, cls.id, student.id, subj.id, oberstufe)}
           </div>
         `;
       } else if (navState.studentSubTab === 'mitarbeit') {
@@ -1107,7 +1159,7 @@
           <div class="card">
             <div class="card-title">Anwesenheits-Historie (${attList.length})</div>
             ${attList.length === 0 ? '<div class="muted">Bisher keine Einträge (Eintragung über Klick auf Stunde im Stundenplan).</div>' :
-              attList.slice().reverse().map((a, idx) => {
+              attList.slice().reverse().map(a => {
                 const info = ATTENDANCE_TYPES[a.status] || ATTENDANCE_TYPES.present;
                 return `<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
                   <div>
@@ -1125,25 +1177,30 @@
     }
   }
 
-  function renderSimpleCategory(title, catKey, list, yearId, clsId, studentId, subjId) {
+  function renderSimpleCategory(title, catKey, list, yearId, clsId, studentId, subjId, oberstufe) {
     return `
       <div style="padding:10px 0; border-top:1px solid var(--border);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <strong>${title}</strong>
-          <button class="small" onclick="modalAddGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}')">+ Note</button>
+          <button class="small" onclick="modalAddGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}',${oberstufe})">+ ${oberstufe ? 'Punkte' : 'Note'}</button>
         </div>
-        <div>${renderGradeChips(list || [], yearId, clsId, studentId, subjId, catKey)}</div>
+        <div>${renderGradeChips(list || [], yearId, clsId, studentId, subjId, catKey, oberstufe)}</div>
       </div>
     `;
   }
 
-  function renderGradeChips(list, yearId, clsId, studentId, subjId, catKey) {
-    if (!list || !list.length) return `<span class="muted">Keine Noten</span>`;
-    return list.map(item => `
-      <span class="grade-chip" onclick="modalInspectGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}','${item.id}')">
-        ${String(item.value).replace('.', ',')}
-      </span>
-    `).join('');
+  function renderGradeChips(list, yearId, clsId, studentId, subjId, catKey, oberstufe) {
+    if (!list || !list.length) return `<span class="muted">Keine Einträge</span>`;
+    return list.map(item => {
+      const label = oberstufe
+        ? formatOberstufeSingle(item.value)
+        : String(item.value).replace('.', ',');
+      return `
+        <span class="grade-chip" onclick="modalInspectGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}','${item.id}',${oberstufe})">
+          ${label}
+        </span>
+      `;
+    }).join('');
   }
 
   /* ===================== NOTENSCHLÜSSEL-RECHNER ===================== */
@@ -1285,7 +1342,7 @@
   function modalNewClass(yearId) {
     openModal(`
       <div class="modal-header"><h3>Neue Klasse erstellen</h3><button class="small" onclick="closeModal()">✕</button></div>
-      <div class="form-group"><label>Klassenname (z. B. 8b)</label><input id="newClsName" placeholder="8b" /></div>
+      <div class="form-group"><label>Klassenname (z. B. 8b oder Q12)</label><input id="newClsName" placeholder="8b oder Q12" /></div>
       <div class="form-group">
         <label>Unterrichtete Fächer in dieser Klasse</label>
         ${appData.subjects.map(s => `
@@ -1395,7 +1452,6 @@
     `);
   }
 
-  /* Mehrere Schüler auf einmal hinzufügen inkl. Geschlecht */
   let bulkRowsState = [];
 
   function modalBulkAddStudents(yearId, clsId) {
@@ -1486,19 +1542,16 @@
     render();
   }
 
-  function modalAddGrade(yearId, clsId, studentId, subjId, catKey) {
+  function modalAddGrade(yearId, clsId, studentId, subjId, catKey, oberstufe) {
+    const optionsHtml = oberstufe
+      ? OBERSTUFE_MAP.map(o => `<option value="${o.ptsLabel}">${o.ptsLabel} Punkte (${o.gradeLabel})</option>`).join('')
+      : `<option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>`;
+
     openModal(`
-      <div class="modal-header"><h3>Note eintragen</h3><button class="small" onclick="closeModal()">✕</button></div>
+      <div class="modal-header"><h3>${oberstufe ? 'Notenpunkte eintragen' : 'Note eintragen'}</h3><button class="small" onclick="closeModal()">✕</button></div>
       <div class="form-group">
-        <label>Note (1 bis 6)</label>
-        <select id="gradeVal">
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
-          <option value="5">5</option>
-          <option value="6">6</option>
-        </select>
+        <label>${oberstufe ? 'Notenpunkte (0 bis 15)' : 'Note (1 bis 6)'}</label>
+        <select id="gradeVal">${optionsHtml}</select>
       </div>
       <div class="form-group">
         <label>Datum (wann die Leistung stattgefunden hat)</label>
@@ -1506,7 +1559,7 @@
       </div>
       <div class="form-group">
         <label>Bemerkung / Thema (optional)</label>
-        <input id="gradeNote" placeholder="z. B. 1. Schulaufgabe / Grammatik" />
+        <input id="gradeNote" placeholder="z. B. 1. Schulaufgabe / Klausur" />
       </div>
       <button class="primary" style="width:100%;" onclick="
         const val = parseFloat(document.getElementById('gradeVal').value);
@@ -1523,16 +1576,20 @@
     `);
   }
 
-  function modalInspectGrade(yearId, clsId, studentId, subjId, catKey, gradeId) {
+  function modalInspectGrade(yearId, clsId, studentId, subjId, catKey, gradeId, oberstufe) {
     const y = appData.schoolYears.find(x => x.id === yearId);
     const c = y.classes.find(x => x.id === clsId);
     const st = c.students.find(x => x.id === studentId);
     const item = st.records[subjId][catKey].find(g => g.id === gradeId);
 
+    const displayVal = oberstufe
+      ? `${String(item.value).replace('.', ',')} Punkte ${pointsToGradeInParens(item.value)}`
+      : `Note: ${String(item.value).replace('.', ',')}`;
+
     openModal(`
       <div class="modal-header"><h3>Leistungsdetails</h3><button class="small" onclick="closeModal()">✕</button></div>
       <div class="card" style="background:var(--surface-2); box-shadow:none;">
-        <div style="font-size:1.4rem; font-weight:800;">Note: ${String(item.value).replace('.', ',')}</div>
+        <div style="font-size:1.35rem; font-weight:800;">${displayVal}</div>
         <div style="margin-top:6px;">📅 <strong>Datum:</strong> ${formatDateDE(item.date)}</div>
         ${item.note ? `<div style="margin-top:4px;">📝 <strong>Thema:</strong> ${item.note}</div>` : ''}
       </div>
@@ -1543,7 +1600,7 @@
           const st = c.students.find(x => x.id === '${studentId}');
           st.records['${subjId}']['${catKey}'] = st.records['${subjId}']['${catKey}'].filter(g => g.id !== '${gradeId}');
           saveData(); closeModal(); render();
-        ">Note löschen</button>
+        ">Eintrag löschen</button>
         <button class="primary" onclick="closeModal()">Schließen</button>
       </div>
     `);
@@ -1703,7 +1760,7 @@
   function modalEditSlot(yearId, day, lessonNum) {
     const year = appData.schoolYears.find(y => y.id === yearId);
     const key = `${day}_${lessonNum}`;
-    const cur = year.timetable[key] || { type: 'unterricht', className: '', subjectName: '', room: '', prevType: 'unterricht' };
+    const cur = year.timetable[key] || { type: 'unterricht', className: '', subjectName: '', room: '' };
 
     openModal(`
       <div class="modal-header"><h3>${day} – ${lessonNum}. Stunde</h3><button class="small" onclick="closeModal()">✕</button></div>
@@ -1719,7 +1776,7 @@
       </div>
       <div id="unterrichtFields" style="display:${cur.type==='unterricht'?'block':'none'};">
         <div class="form-group">
-          <label>Klasse (z. B. 8b)</label>
+          <label>Klasse (z. B. 8b oder Q12)</label>
           <input id="slotClass" list="yearClassesList" value="${cur.className || ''}" placeholder="8b" />
           <datalist id="yearClassesList">
             ${year.classes.map(c => `<option value="${c.name}">`).join('')}
@@ -1882,11 +1939,11 @@
           <option value="sprechstunde">Sprechstunde (Grün)</option>
         </select>
       </div>
-      <div class="form-group"><label>Bezeichnung</label><input id="evTitle" placeholder="z. B. 1. Schulaufgabe Deutsch" /></div>
+      <div class="form-group"><label>Bezeichnung</label><input id="evTitle" placeholder="z. B. 1. Klausur Deutsch" /></div>
       <div class="form-group"><label>Datum</label><input type="date" id="evDate" value="${todayISO()}" /></div>
       <div class="grid-2">
         <div class="form-group"><label>Raum</label><input id="evRoom" placeholder="z. B. Aula / R102" /></div>
-        <div class="form-group"><label>Klasse (optional)</label><input id="evClass" placeholder="z. B. 6d" /></div>
+        <div class="form-group"><label>Klasse (optional)</label><input id="evClass" placeholder="z. B. Q12" /></div>
       </div>
       <button class="primary" style="width:100%;" onclick="
         const category = document.getElementById('evCat').value;
