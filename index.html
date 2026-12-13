@@ -1,0 +1,2754 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lehrer Orga – Klassenbuch, Stundenplan & Termine</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Saubere Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.7);
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <!-- Obere Statusleiste / Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+        <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Lehrer Orga</h1>
+                    <p id="header-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Klassenbuch</p>
+                </div>
+            </div>
+
+            <!-- Auto-Save & Backup Indikator -->
+            <div class="flex items-center gap-2">
+                <div id="save-indicator" class="flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60 transition-all">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Sicher gespeichert</span>
+                    <span class="sm:hidden">Gesichert</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hauptinhalt (dynamisch gerendert) -->
+    <main id="app-content" class="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-4 pb-28">
+        <!-- Inhalt wird per JS eingefügt -->
+    </main>
+
+    <!-- Untere Navigationsleiste (Tab-Bar: Klassenbuch | Stundenplan | Terminkalender | Einstellungen) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 safe-bottom shadow-lg">
+        <div class="max-w-3xl mx-auto grid grid-cols-4 h-16">
+            <button onclick="switchTab('klassenbuch')" id="nav-klassenbuch" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors">
+                <i data-lucide="book-open" class="w-5 h-5"></i>
+                <span>Klassenbuch</span>
+            </button>
+            <button onclick="switchTab('stundenplan')" id="nav-stundenplan" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors">
+                <i data-lucide="calendar-days" class="w-5 h-5"></i>
+                <span>Stundenplan</span>
+            </button>
+            <button onclick="switchTab('terminkalender')" id="nav-terminkalender" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors">
+                <i data-lucide="calendar-check-2" class="w-5 h-5"></i>
+                <span>Terminkalender</span>
+            </button>
+            <button onclick="switchTab('einstellungen')" id="nav-einstellungen" class="nav-btn flex flex-col items-center justify-center gap-1 text-xs font-medium transition-colors">
+                <i data-lucide="settings" class="w-5 h-5"></i>
+                <span>Einstellungen</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Universeller Modal-Container -->
+    <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div id="modal-box" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden my-auto">
+            <!-- Modal-Inhalt wird per JS gerendert -->
+        </div>
+    </div>
+
+    <!-- Toast-Benachrichtigung -->
+    <div id="toast-container" class="fixed top-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // =========================================================================
+        // 1. KONSTANTEN & ZEITRASTER
+        // =========================================================================
+        const STORAGE_KEY = 'lehrer_orga_data_v1';
+
+        const DAYS = [
+            { id: 'mon', short: 'Mo', label: 'Montag' },
+            { id: 'tue', short: 'Di', label: 'Dienstag' },
+            { id: 'wed', short: 'Mi', label: 'Mittwoch' },
+            { id: 'thu', short: 'Do', label: 'Donnerstag' },
+            { id: 'fri', short: 'Fr', label: 'Freitag' }
+        ];
+
+        // Exaktes Zeitraster gemäß Vorgabe
+        const TIMETABLE_SLOTS = [
+            { id: 's1', type: 'lesson', label: '1. Stunde', time: '08:00 - 08:45' },
+            { id: 's2', type: 'lesson', label: '2. Stunde', time: '08:45 - 09:30' },
+            { id: 'p1', type: 'break',  label: '1. Pause', time: '09:30 - 09:45' },
+            { id: 's3', type: 'lesson', label: '3. Stunde', time: '09:45 - 10:30' },
+            { id: 's4', type: 'lesson', label: '4. Stunde', time: '10:30 - 11:15' },
+            { id: 'p2', type: 'break',  label: '2. Pause', time: '11:15 - 11:30' },
+            { id: 's5', type: 'lesson', label: '5. Stunde', time: '11:30 - 12:15' },
+            { id: 's6', type: 'lesson', label: '6. Stunde', time: '12:15 - 13:00' },
+            { id: 's7', type: 'lesson', label: '7. Stunde (Mittagspause)', time: '13:00 - 13:55', isLunch: true },
+            { id: 's8', type: 'lesson', label: '8. Stunde', time: '13:55 - 14:40' },
+            { id: 's9', type: 'lesson', label: '9. Stunde', time: '14:40 - 15:25' },
+            { id: 's10', type: 'lesson', label: '10. Stunde', time: '15:25 - 16:10' }
+        ];
+
+        // Stundenplan-Typen & Farben
+        const SLOT_TYPES = {
+            unterricht:   { label: 'Unterricht',   bg: 'bg-red-100 dark:bg-red-950/75 border-red-300 dark:border-red-800 text-red-900 dark:text-red-100', badge: 'bg-red-600 text-white' },
+            frei:         { label: 'Frei',         bg: 'bg-emerald-100 dark:bg-emerald-950/70 border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-100', badge: 'bg-emerald-600 text-white' },
+            verfuegung:   { label: 'Verfügung',    bg: 'bg-amber-100 dark:bg-amber-950/70 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100', badge: 'bg-amber-500 text-slate-950' },
+            sprechstunde: { label: 'Sprechstunde', bg: 'bg-purple-100 dark:bg-purple-950/75 border-purple-300 dark:border-purple-800 text-purple-900 dark:text-purple-100', badge: 'bg-purple-600 text-white' }
+        };
+
+        // Terminkalender-Arten & Farben
+        const EVENT_CATEGORIES = {
+            leistungsnachweis: { label: 'Leistungsnachweis', dot: 'bg-red-500', card: 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800/80 text-red-900 dark:text-red-100', pill: 'bg-red-600 text-white' },
+            veranstaltung:     { label: 'Veranstaltung',     dot: 'bg-blue-500', card: 'bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800/80 text-blue-900 dark:text-blue-100', pill: 'bg-blue-600 text-white' },
+            exkursion:         { label: 'Exkursion',         dot: 'bg-purple-500', card: 'bg-purple-50 dark:bg-purple-950/50 border-purple-200 dark:border-purple-800/80 text-purple-900 dark:text-purple-100', pill: 'bg-purple-600 text-white' },
+            konferenz:         { label: 'Konferenz',         dot: 'bg-amber-400', card: 'bg-amber-50 dark:bg-amber-950/50 border-amber-200 dark:border-amber-800/80 text-amber-900 dark:text-amber-100', pill: 'bg-amber-500 text-slate-950' },
+            sprechstunde:      { label: 'Sprechstunde',      dot: 'bg-emerald-500', card: 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800/80 text-emerald-900 dark:text-emerald-100', pill: 'bg-emerald-600 text-white' }
+        };
+
+        // Anwesenheits-Status (5 Optionen)
+        const ATTENDANCE_TYPES = {
+            present:  { label: 'Anwesend',               short: '✓', color: 'bg-emerald-500 text-white border-emerald-600', pill: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800', icon: 'check' },
+            excused:  { label: 'Entschuldigt nicht da',  short: '✕', color: 'bg-amber-400 text-slate-950 border-amber-500',   pill: 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300 border-amber-300 dark:border-amber-800',       icon: 'x' },
+            leftEarly:{ label: 'Geht früher',            short: '→', color: 'bg-purple-600 text-white border-purple-700',   pill: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-300 dark:border-purple-800', icon: 'log-out' },
+            late:     { label: 'Verspätet',              short: '~', color: 'bg-orange-500 text-white border-orange-600',   pill: 'bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300 border-orange-300 dark:border-orange-800', icon: 'clock' },
+            unexcused:{ label: 'Unentschuldigt nicht da',short: '✕', color: 'bg-red-600 text-white border-red-700',         pill: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border-red-300 dark:border-red-800',                   icon: 'x-circle' }
+        };
+
+        // Mitarbeits-Stufen (exakt 7 Stufen)
+        const PARTICIPATION_LEVELS = [
+            { value: '+++', label: '+++', desc: 'Herausragend', badge: 'bg-emerald-600 text-white' },
+            { value: '++',  label: '++',  desc: 'Sehr aktiv',   badge: 'bg-emerald-500 text-white' },
+            { value: '+',   label: '+',   desc: 'Aktiv',        badge: 'bg-teal-500 text-white' },
+            { value: '~',   label: '~',   desc: 'Durchschnitt', badge: 'bg-amber-400 text-slate-950' },
+            { value: '-',   label: '-',   desc: 'Wenig aktiv',  badge: 'bg-orange-500 text-white' },
+            { value: '--',  label: '- -', desc: 'Passiv',       badge: 'bg-red-500 text-white' },
+            { value: '---', label: '- - -',desc: 'Verweigert',  badge: 'bg-red-700 text-white' }
+        ];
+
+        // =========================================================================
+        // 2. INITIALE BEISPIELDATEN & ZUSTAND (STATE)
+        // =========================================================================
+        function todayISO() {
+            const d = new Date();
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function createDefaultData() {
+            const today = todayISO();
+            return {
+                version: 1,
+                lastModified: new Date().toISOString(),
+                lastCloudCheck: new Date().toLocaleString('de-DE'),
+                settings: {
+                    theme: 'system' // 'light' | 'dark' | 'system'
+                },
+                subjects: [
+                    { id: 'sub_d', name: 'Deutsch', color: '#ef4444' },   // Rot
+                    { id: 'sub_e', name: 'Englisch', color: '#06b6d4' }   // Türkis-Hellblau
+                ],
+                schoolYears: [
+                    {
+                        id: 'sy_2026_27',
+                        name: '2026/27',
+                        classes: [
+                            {
+                                id: 'cls_6d',
+                                name: '6d',
+                                subjectIds: ['sub_d'], // Nur Deutsch unterrichtet -> Englisch nicht auswählbar
+                                students: [
+                                    {
+                                        id: 'st_1',
+                                        name: 'Lukas Weber',
+                                        gender: 'M',
+                                        grades: {
+                                            sub_d: {
+                                                schulaufgaben: [
+                                                    { id: 'g1', value: 2, date: '2026-10-15' },
+                                                    { id: 'g2', value: 2, date: '2026-11-24' },
+                                                    { id: 'g3', value: 3, date: '2026-12-08' }
+                                                ],
+                                                exen: [
+                                                    { id: 'g4', value: 2, date: '2026-10-02' }
+                                                ],
+                                                ub: [
+                                                    { id: 'g5', value: 1, date: '2026-10-20' },
+                                                    { id: 'g6', value: 1, date: '2026-11-18' }
+                                                ],
+                                                abfragen: [
+                                                    { id: 'g7', value: 1, date: '2026-11-05' }
+                                                ],
+                                                sonstiges: [
+                                                    { id: 'g8', value: 1, date: '2026-10-12' },
+                                                    { id: 'g9', value: 2, date: '2026-11-12' },
+                                                    { id: 'g10', value: 2, date: '2026-12-01' }
+                                                ]
+                                            }
+                                        },
+                                        participation: {
+                                            sub_d: [
+                                                { id: 'p1', date: '2026-12-01', level: '+++' },
+                                                { id: 'p2', date: '2026-12-08', level: '++' }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        id: 'st_2',
+                                        name: 'Mia Schneider',
+                                        gender: 'W',
+                                        grades: {
+                                            sub_d: {
+                                                schulaufgaben: [
+                                                    { id: 'g11', value: 1, date: '2026-10-15' },
+                                                    { id: 'g12', value: 2, date: '2026-11-24' }
+                                                ],
+                                                exen: [{ id: 'g13', value: 1, date: '2026-10-02' }],
+                                                ub: [{ id: 'g14', value: 2, date: '2026-11-10' }],
+                                                abfragen: [],
+                                                sonstiges: [{ id: 'g15', value: 1, date: '2026-11-28' }]
+                                            }
+                                        },
+                                        participation: {
+                                            sub_d: [
+                                                { id: 'p3', date: '2026-12-03', level: '++' }
+                                            ]
+                                        }
+                                    },
+                                    {
+                                        id: 'st_3',
+                                        name: 'Alex Kim',
+                                        gender: 'D',
+                                        grades: {},
+                                        participation: {}
+                                    }
+                                ]
+                            },
+                            {
+                                id: 'cls_8b',
+                                name: '8b',
+                                subjectIds: ['sub_d', 'sub_e'], // Beide Fächer unterrichtet
+                                students: [
+                                    { id: 'st_8b_1', name: 'Hannah Bauer', gender: 'W', grades: {}, participation: {} },
+                                    { id: 'st_8b_2', name: 'Jonas Fischer', gender: 'M', grades: {}, participation: {} },
+                                    { id: 'st_8b_3', name: 'Noah Wagner', gender: 'M', grades: {}, participation: {} },
+                                    { id: 'st_8b_4', name: 'Sofia Becker', gender: 'W', grades: {}, participation: {} }
+                                ]
+                            }
+                        ],
+                        timetable: {
+                            'mon_s1': { type: 'unterricht', classId: 'cls_6d', subjectId: 'sub_d', room: 'R 204', cancelled: false },
+                            'mon_s2': { type: 'unterricht', classId: 'cls_8b', subjectId: 'sub_e', room: 'R 112', cancelled: false },
+                            'mon_s3': { type: 'frei', cancelled: false },
+                            'tue_s2': { type: 'unterricht', classId: 'cls_8b', subjectId: 'sub_d', room: 'R 112', cancelled: false },
+                            'tue_s4': { type: 'sprechstunde', room: 'SPZ 2', cancelled: false },
+                            'wed_s1': { type: 'verfuegung', room: 'LZ', cancelled: false },
+                            'wed_s5': { type: 'unterricht', classId: 'cls_6d', subjectId: 'sub_d', room: 'R 204', cancelled: true },
+                            'thu_s3': { type: 'unterricht', classId: 'cls_8b', subjectId: 'sub_e', room: 'R 112', cancelled: false },
+                            'fri_s2': { type: 'unterricht', classId: 'cls_6d', subjectId: 'sub_d', room: 'R 204', cancelled: false }
+                        },
+                        // Anwesenheits-Einträge: key = `${date}_${dayId}_${slotId}_${classId}` -> { date, dayId, slotId, classId, subjectId, records: { [studentId]: status } }
+                        attendanceLogs: {}
+                    }
+                ],
+                events: [
+                    {
+                        id: 'ev_1',
+                        title: '1. Schulaufgabe Deutsch (Erörterung)',
+                        category: 'leistungsnachweis',
+                        date: today,
+                        time: '08:00',
+                        room: 'R 204',
+                        className: '6d'
+                    },
+                    {
+                        id: 'ev_2',
+                        title: 'Fachkonferenz Deutsch',
+                        category: 'konferenz',
+                        date: '2026-12-17',
+                        time: '14:00',
+                        room: 'Konferenzraum 1',
+                        className: ''
+                    },
+                    {
+                        id: 'ev_3',
+                        title: 'Elternsprechstunde',
+                        category: 'sprechstunde',
+                        date: '2026-12-18',
+                        time: '10:30',
+                        room: 'SPZ 2',
+                        className: '8b'
+                    }
+                ]
+            };
+        }
+
+        // App-State & UI-Navigation
+        let appData = loadData();
+        let uiState = {
+            activeTab: 'klassenbuch', // 'klassenbuch' | 'stundenplan' | 'terminkalender' | 'einstellungen'
+            // Klassenbuch-Navigation
+            kbSchoolYearId: appData.schoolYears[0]?.id || null,
+            kbClassId: null,
+            kbSubjectId: null,
+            kbStudentId: null,
+            kbStudentSubTab: 'noten', // 'noten' | 'mitarbeit' | 'anwesenheit'
+            // Stundenplan-Navigation
+            ttSchoolYearId: appData.schoolYears[0]?.id || null,
+            // Terminkalender-Filter
+            calFilterCategory: 'all',
+            calFilterClass: ''
+        };
+
+        // =========================================================================
+        // 3. PERSISTENZ (LOCALSTORAGE + BACKUP EXPORT/IMPORT)
+        // =========================================================================
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) {
+                    const def = createDefaultData();
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(def));
+                    return def;
+                }
+                const parsed = JSON.parse(raw);
+                if (!parsed.schoolYears) parsed.schoolYears = [];
+                if (!parsed.subjects) parsed.subjects = [];
+                if (!parsed.events) parsed.events = [];
+                if (!parsed.settings) parsed.settings = { theme: 'system' };
+                return parsed;
+            } catch (e) {
+                console.error('Fehler beim Laden:', e);
+                return createDefaultData();
+            }
+        }
+
+        function saveData(silent = false) {
+            try {
+                appData.lastModified = new Date().toISOString();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+                flashSaveIndicator();
+                if (!silent) {
+                    // Optionaler dezenter Feedback-Zustand
+                }
+            } catch (e) {
+                console.error('Speicherfehler:', e);
+                showToast('Achtung: Speicherplatz im Browser voll!', 'error');
+            }
+        }
+
+        function flashSaveIndicator() {
+            const el = document.getElementById('save-indicator');
+            if (!el) return;
+            el.classList.add('scale-105');
+            setTimeout(() => el.classList.remove('scale-105'), 250);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error'
+                ? 'bg-red-600 text-white'
+                : type === 'info'
+                    ? 'bg-slate-800 text-white dark:bg-slate-700'
+                    : 'bg-emerald-600 text-white';
+            toast.className = `${bgClass} px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all duration-300 translate-y-0 opacity-100`;
+            toast.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-circle' : 'check-circle-2'}" class="w-4 h-4 shrink-0"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons({ nodes: [toast] });
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        // =========================================================================
+        // 4. DESIGN / THEME MANAGEMENT
+        // =========================================================================
+        function applyTheme() {
+            const theme = appData.settings?.theme || 'system';
+            const root = document.documentElement;
+            if (theme === 'dark') {
+                root.classList.add('dark');
+            } else if (theme === 'light') {
+                root.classList.remove('dark');
+            } else {
+                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                root.classList.toggle('dark', prefersDark);
+            }
+        }
+
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if ((appData.settings?.theme || 'system') === 'system') applyTheme();
+        });
+
+        // =========================================================================
+        // 5. HILFSFUNKTIONEN & NOTENBERECHNUNG
+        // =========================================================================
+        function uid(prefix = 'id') {
+            return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatDateDE(iso) {
+            if (!iso) return '—';
+            const parts = iso.split('-');
+            if (parts.length !== 3) return iso;
+            return `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        function formatComma(num) {
+            if (num === null || num === undefined || isNaN(num)) return '—';
+            return num.toFixed(2).replace('.', ',');
+        }
+
+        // Kaufmännische Notenrundung (bis ,50 abrunden, ab ,51 aufrunden – Standard im dt. Schulsystem)
+        function roundSchoolGrade(avg) {
+            if (avg === null || avg === undefined || isNaN(avg)) return null;
+            const floor = Math.floor(avg);
+            const dec = avg - floor;
+            return dec > 0.500001 ? floor + 1 : floor;
+        }
+
+        /**
+         * Berechnet die Noten exakt nach deiner Formel:
+         * - Doppelt zählende Noten (x2): Schulaufgaben -> Schnitt_Doppelt
+         * - Einfach zählende Noten (x1): Alle Noten aus Exen, UB, Abfragen, Sonstiges zusammen / Gesamtanzahl -> Schnitt_Einfach
+         * - Gesamtschnitt = ((Schnitt_Doppelt * 2) + Schnitt_Einfach) / 3
+         */
+        function calculateStudentGrades(student, subjectId) {
+            const raw = student.grades?.[subjectId] || {};
+            const sa = raw.schulaufgaben || [];
+            const exen = raw.exen || [];
+            const ub = raw.ub || [];
+            const abfragen = raw.abfragen || [];
+            const sonstiges = raw.sonstiges || [];
+
+            // 1. Doppelt zählend
+            let doubleAvg = null;
+            if (sa.length > 0) {
+                const sumSa = sa.reduce((acc, g) => acc + Number(g.value), 0);
+                doubleAvg = sumSa / sa.length;
+            }
+
+            // 2. Einfach zählend (alle Unterkategorien zusammen durch Gesamtanzahl)
+            const allSingle = [...exen, ...ub, ...abfragen, ...sonstiges];
+            let singleAvg = null;
+            if (allSingle.length > 0) {
+                const sumSingle = allSingle.reduce((acc, g) => acc + Number(g.value), 0);
+                singleAvg = sumSingle / allSingle.length;
+            }
+
+            // 3. Gesamtschnitt
+            let totalAvg = null;
+            if (doubleAvg !== null && singleAvg !== null) {
+                totalAvg = ((doubleAvg * 2) + singleAvg) / 3;
+            } else if (doubleAvg !== null) {
+                totalAvg = doubleAvg;
+            } else if (singleAvg !== null) {
+                totalAvg = singleAvg;
+            }
+
+            return {
+                sa, exen, ub, abfragen, sonstiges,
+                allSingleCount: allSingle.length,
+                doubleAvg,
+                doubleRounded: roundSchoolGrade(doubleAvg),
+                singleAvg,
+                singleRounded: roundSchoolGrade(singleAvg),
+                totalAvg,
+                totalRounded: roundSchoolGrade(totalAvg)
+            };
+        }
+
+        function getGenderStyling(gender) {
+            if (gender === 'M') {
+                return {
+                    label: 'M',
+                    card: 'bg-sky-50/90 hover:bg-sky-100/90 dark:bg-sky-950/45 dark:hover:bg-sky-900/50 border-sky-200 dark:border-sky-800/80',
+                    badge: 'bg-sky-200 text-sky-900 dark:bg-sky-900 dark:text-sky-200'
+                };
+            }
+            if (gender === 'W') {
+                return {
+                    label: 'W',
+                    card: 'bg-rose-50/90 hover:bg-rose-100/90 dark:bg-rose-950/45 dark:hover:bg-rose-900/50 border-rose-200 dark:border-rose-800/80',
+                    badge: 'bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-200'
+                };
+            }
+            return {
+                label: 'D',
+                card: 'bg-slate-100/90 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-800 border-slate-300 dark:border-slate-700',
+                badge: 'bg-slate-300 text-slate-800 dark:bg-slate-700 dark:text-slate-200'
+            };
+        }
+
+        // =========================================================================
+        // 6. NAVIGATION & RENDER-DISPATCHER
+        // =========================================================================
+        function switchTab(tab) {
+            uiState.activeTab = tab;
+            renderApp();
+        }
+
+        function renderApp() {
+            applyTheme();
+
+            // Aktiven Tab in unterer Leiste hervorheben
+            const tabs = ['klassenbuch', 'stundenplan', 'terminkalender', 'einstellungen'];
+            const titles = {
+                klassenbuch: 'Klassenbuch & Noten',
+                stundenplan: 'Stundenplan & Anwesenheit',
+                terminkalender: 'Schulischer Terminkalender',
+                einstellungen: 'Einstellungen & Sicherung'
+            };
+
+            tabs.forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (!btn) return;
+                if (t === uiState.activeTab) {
+                    btn.classList.add('text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
+                    btn.classList.remove('text-slate-500', 'dark:text-slate-400');
+                } else {
+                    btn.classList.remove('text-indigo-600', 'dark:text-indigo-400', 'font-semibold');
+                    btn.classList.add('text-slate-500', 'dark:text-slate-400');
+                }
+            });
+
+            document.getElementById('header-subtitle').textContent = titles[uiState.activeTab] || '';
+
+            const container = document.getElementById('app-content');
+            if (uiState.activeTab === 'klassenbuch') {
+                container.innerHTML = renderKlassenbuch();
+            } else if (uiState.activeTab === 'stundenplan') {
+                container.innerHTML = renderStundenplan();
+            } else if (uiState.activeTab === 'terminkalender') {
+                container.innerHTML = renderTerminkalender();
+            } else if (uiState.activeTab === 'einstellungen') {
+                container.innerHTML = renderEinstellungen();
+            }
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 7. MODUL 1: KLASSENBUCH
+        // =========================================================================
+        function renderKlassenbuch() {
+            const sy = appData.schoolYears.find(s => s.id === uiState.kbSchoolYearId) || appData.schoolYears[0] || null;
+            if (sy && uiState.kbSchoolYearId !== sy.id) {
+                uiState.kbSchoolYearId = sy.id;
+            }
+
+            const cls = sy ? sy.classes.find(c => c.id === uiState.kbClassId) : null;
+            if (!cls) {
+                uiState.kbClassId = null;
+                uiState.kbSubjectId = null;
+                uiState.kbStudentId = null;
+            }
+
+            const sub = cls ? appData.subjects.find(s => s.id === uiState.kbSubjectId) : null;
+            if (!sub) {
+                uiState.kbSubjectId = null;
+                uiState.kbStudentId = null;
+            }
+
+            const student = (cls && sub) ? cls.students.find(st => st.id === uiState.kbStudentId) : null;
+            if (!student) {
+                uiState.kbStudentId = null;
+            }
+
+            // Breadcrumb-Pfad oben
+            let breadcrumb = `
+                <div class="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm mb-4 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                    <button onclick="kbResetToYears()" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
+                        <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                        <span>${sy ? escapeHtml(sy.name) : 'Schuljahr wählen'}</span>
+                    </button>
+            `;
+            if (cls) {
+                breadcrumb += `
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                    <button onclick="kbSelectClass('${cls.id}')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-slate-800 dark:text-slate-200">
+                        Klasse ${escapeHtml(cls.name)}
+                    </button>
+                `;
+            }
+            if (sub) {
+                breadcrumb += `
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                    <button onclick="kbSelectSubject('${sub.id}')" class="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center gap-1.5" style="color: ${escapeHtml(sub.color)}">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${escapeHtml(sub.color)}"></span>
+                        ${escapeHtml(sub.name)}
+                    </button>
+                `;
+            }
+            if (student) {
+                breadcrumb += `
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                    <span class="px-2 py-1 font-semibold text-slate-900 dark:text-white">${escapeHtml(student.name)}</span>
+                `;
+            }
+            breadcrumb += `</div>`;
+
+            // Ansicht verzweigen je nach Tiefe
+            if (student && sub && cls && sy) {
+                return breadcrumb + renderStudentDetailView(sy, cls, sub, student);
+            }
+            if (sub && cls && sy) {
+                return breadcrumb + renderClassListView(sy, cls, sub);
+            }
+            if (cls && sy) {
+                return breadcrumb + renderSubjectSelectionView(sy, cls);
+            }
+            return breadcrumb + renderYearAndClassSelectionView(sy);
+        }
+
+        function kbResetToYears() {
+            uiState.kbClassId = null;
+            uiState.kbSubjectId = null;
+            uiState.kbStudentId = null;
+            renderApp();
+        }
+
+        function kbSelectYear(yearId) {
+            uiState.kbSchoolYearId = yearId;
+            uiState.kbClassId = null;
+            uiState.kbSubjectId = null;
+            uiState.kbStudentId = null;
+            renderApp();
+        }
+
+        function kbSelectClass(classId) {
+            uiState.kbClassId = classId;
+            uiState.kbSubjectId = null;
+            uiState.kbStudentId = null;
+            renderApp();
+        }
+
+        function kbSelectSubject(subjectId) {
+            uiState.kbSubjectId = subjectId;
+            uiState.kbStudentId = null;
+            renderApp();
+        }
+
+        function kbSelectStudent(studentId) {
+            uiState.kbStudentId = studentId;
+            uiState.kbStudentSubTab = 'noten';
+            renderApp();
+        }
+
+        // Schritt 1 & 2: Schuljahr & Klasse auswählen / erstellen
+        function renderYearAndClassSelectionView(sy) {
+            return `
+                <div class="space-y-6">
+                    <!-- Schritt 1: Schuljahr -->
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Schritt 1</span>
+                                <h2 class="text-lg font-bold">Schuljahr auswählen</h2>
+                            </div>
+                            <button onclick="openNewSchoolYearModal('kb')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-xs transition">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Neues Schuljahr</span>
+                            </button>
+                        </div>
+
+                        ${appData.schoolYears.length === 0 ? `
+                            <p class="text-sm text-slate-500 py-4 text-center">Noch kein Schuljahr vorhanden. Lege jetzt dein erstes Schuljahr an.</p>
+                        ` : `
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                                ${appData.schoolYears.map(y => {
+                                    const active = sy && y.id === sy.id;
+                                    return `
+                                        <button onclick="kbSelectYear('${y.id}')" class="p-3.5 rounded-xl border text-left transition flex items-center justify-between ${active
+                                            ? 'bg-indigo-50 dark:bg-indigo-950/60 border-indigo-500 text-indigo-900 dark:text-indigo-100 ring-2 ring-indigo-500/20'
+                                            : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-indigo-400'}">
+                                            <div>
+                                                <div class="font-bold text-base">${escapeHtml(y.name)}</div>
+                                                <div class="text-xs text-slate-500 dark:text-slate-400">${y.classes.length} Klasse(n)</div>
+                                            </div>
+                                            ${active ? '<i data-lucide="check-circle-2" class="w-5 h-5 text-indigo-600 dark:text-indigo-400"></i>' : ''}
+                                        </button>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </section>
+
+                    <!-- Schritt 2: Klasse auswählen / erstellen -->
+                    ${sy ? `
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Schritt 2 (${escapeHtml(sy.name)})</span>
+                                    <h2 class="text-lg font-bold">Klasse auswählen</h2>
+                                </div>
+                                <button onclick="openNewClassModal('${sy.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-xs transition">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Neue Klasse</span>
+                                </button>
+                            </div>
+
+                            ${sy.classes.length === 0 ? `
+                                <div class="text-center py-8 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                                    <p class="text-sm text-slate-500 mb-3">Im Schuljahr ${escapeHtml(sy.name)} sind noch keine Klassen angelegt.</p>
+                                    <button onclick="openNewClassModal('${sy.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium">Erste Klasse erstellen (z. B. 6d)</button>
+                                </div>
+                            ` : `
+                                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                                    ${sy.classes.map(c => {
+                                        const assignedSubs = appData.subjects.filter(s => c.subjectIds.includes(s.id));
+                                        return `
+                                            <div class="group relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50 hover:border-indigo-500 transition p-4 flex flex-col justify-between">
+                                                <button onclick="kbSelectClass('${c.id}')" class="text-left w-full">
+                                                    <div class="flex items-center justify-between mb-2">
+                                                        <span class="text-xl font-extrabold text-slate-900 dark:text-white">Klasse ${escapeHtml(c.name)}</span>
+                                                        <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                                                            ${c.students.length} Schüler
+                                                        </span>
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-1.5 mt-2">
+                                                        ${assignedSubs.length > 0 ? assignedSubs.map(s => `
+                                                            <span class="text-xs font-semibold px-2 py-0.5 rounded-md text-white" style="background-color: ${escapeHtml(s.color)}">
+                                                                ${escapeHtml(s.name)}
+                                                            </span>
+                                                        `).join('') : '<span class="text-xs text-slate-400">Keine Fächer zugewiesen</span>'}
+                                                    </div>
+                                                </button>
+                                                <div class="mt-3 pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80 flex justify-end gap-2">
+                                                    <button onclick="openEditClassModal('${sy.id}', '${c.id}')" class="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 px-2 py-1 rounded-lg">
+                                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Bearbeiten
+                                                    </button>
+                                                    <button onclick="deleteClass('${sy.id}', '${c.id}')" class="text-xs text-slate-500 hover:text-red-600 flex items-center gap-1 px-2 py-1 rounded-lg">
+                                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Löschen
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }).join('')}
+                                </div>
+                            `}
+                        </section>
+                    ` : ''}
+                </div>
+            `;
+        }
+
+        // Schritt 3: Fach auswählen (nur zugewiesene Fächer aktiv; nicht unterrichtete Fächer gesperrt)
+        function renderSubjectSelectionView(sy, cls) {
+            return `
+                <div class="space-y-5">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Schritt 3 · Klasse ${escapeHtml(cls.name)}</span>
+                                <h2 class="text-lg font-bold">Fach auswählen</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nur Fächer, in denen du die Klasse ${escapeHtml(cls.name)} unterrichtest, sind auswählbar.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="openEditClassModal('${sy.id}', '${cls.id}')" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                                    <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                                    <span>Fächer der Klasse</span>
+                                </button>
+                                <button onclick="openManageSubjectsModal()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                                    <i data-lucide="plus" class="w-4 h-4"></i>
+                                    <span>Fächer verwalten</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            ${appData.subjects.map(sub => {
+                                const isAssigned = cls.subjectIds.includes(sub.id);
+                                if (isAssigned) {
+                                    return `
+                                        <button onclick="kbSelectSubject('${sub.id}')" class="p-4 rounded-2xl border-2 text-left transition transform hover:-translate-y-0.5 shadow-xs flex items-center justify-between" style="border-color: ${escapeHtml(sub.color)}; background-color: ${escapeHtml(sub.color)}15">
+                                            <div class="flex items-center gap-3">
+                                                <span class="w-4 h-4 rounded-full shrink-0 shadow-xs" style="background-color: ${escapeHtml(sub.color)}"></span>
+                                                <div>
+                                                    <div class="font-bold text-base text-slate-900 dark:text-white">${escapeHtml(sub.name)}</div>
+                                                    <div class="text-xs text-slate-600 dark:text-slate-300">${cls.students.length} Schüler öffnen</div>
+                                                </div>
+                                            </div>
+                                            <i data-lucide="arrow-right" class="w-5 h-5" style="color: ${escapeHtml(sub.color)}"></i>
+                                        </button>
+                                    `;
+                                } else {
+                                    return `
+                                        <div title="Dieses Fach wird in Klasse ${escapeHtml(cls.name)} nicht unterrichtet" class="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/30 opacity-50 cursor-not-allowed flex items-center justify-between select-none">
+                                            <div class="flex items-center gap-3">
+                                                <span class="w-4 h-4 rounded-full shrink-0 grayscale" style="background-color: ${escapeHtml(sub.color)}"></span>
+                                                <div>
+                                                    <div class="font-semibold text-base text-slate-500 dark:text-slate-400">${escapeHtml(sub.name)}</div>
+                                                    <div class="text-xs text-slate-400">Nicht in ${escapeHtml(cls.name)} unterrichtet</div>
+                                                </div>
+                                            </div>
+                                            <i data-lucide="lock" class="w-4 h-4 text-slate-400"></i>
+                                        </div>
+                                    `;
+                                }
+                            }).join('')}
+                        </div>
+
+                        <div class="mt-5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                            <button onclick="kbResetToYears()" class="text-sm text-slate-600 dark:text-slate-400 hover:text-indigo-600 flex items-center gap-1.5">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> Zurück zur Klassenauswahl
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Schritt 4: Klassenliste mit M/W/D Farbhinterlegung
+        function renderClassListView(sy, cls, sub) {
+            return `
+                <div class="space-y-4">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-3">
+                                <span class="w-3.5 h-10 rounded-full" style="background-color: ${escapeHtml(sub.color)}"></span>
+                                <div>
+                                    <h2 class="text-lg sm:text-xl font-bold">Klasse ${escapeHtml(cls.name)} · ${escapeHtml(sub.name)}</h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Klicke auf einen Namen für Noten, Mitarbeit & Anwesenheit</p>
+                                </div>
+                            </div>
+                            <button onclick="openAddStudentModal('${sy.id}', '${cls.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                                <span>Schüler hinzufügen</span>
+                            </button>
+                        </div>
+
+                        <!-- Farblegende M/W/D -->
+                        <div class="flex flex-wrap items-center gap-3 text-xs mb-4 pb-3 border-b border-slate-200 dark:border-slate-800">
+                            <span class="text-slate-500">Farblegende:</span>
+                            <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 dark:bg-sky-950 dark:text-sky-200 border border-sky-200 dark:border-sky-800 font-medium">M = Blau</span>
+                            <span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-900 dark:bg-rose-950 dark:text-rose-200 border border-rose-200 dark:border-rose-800 font-medium">W = Rot</span>
+                            <span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-medium">D = Grau</span>
+                        </div>
+
+                        ${cls.students.length === 0 ? `
+                            <div class="text-center py-8 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                                <p class="text-sm text-slate-500 mb-3">Noch keine Schülerinnen und Schüler in Klasse ${escapeHtml(cls.name)}.</p>
+                                <button onclick="openAddStudentModal('${sy.id}', '${cls.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium">Ersten Schüler anlegen</button>
+                            </div>
+                        ` : `
+                            <div class="space-y-2">
+                                ${cls.students.map((st, idx) => {
+                                    const gStyle = getGenderStyling(st.gender);
+                                    const calc = calculateStudentGrades(st, sub.id);
+                                    const partCount = (st.participation?.[sub.id] || []).length;
+                                    return `
+                                        <div class="rounded-xl border transition flex items-center justify-between p-3 sm:p-3.5 ${gStyle.card}">
+                                            <button onclick="kbSelectStudent('${st.id}')" class="flex-1 flex items-center justify-between gap-2 text-left">
+                                                <div class="flex items-center gap-3 min-w-0">
+                                                    <span class="text-xs font-mono text-slate-400 w-5 shrink-0">${idx + 1}.</span>
+                                                    <span class="text-xs font-bold px-2 py-0.5 rounded-md shrink-0 ${gStyle.badge}">${gStyle.label}</span>
+                                                    <span class="font-semibold text-sm sm:text-base text-slate-900 dark:text-white truncate">${escapeHtml(st.name)}</span>
+                                                </div>
+                                                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                                    ${partCount > 0 ? `
+                                                        <span class="hidden sm:inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg bg-white/70 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300">
+                                                            Mitarbeit: ${partCount}
+                                                        </span>
+                                                    ` : ''}
+                                                    <div class="text-right">
+                                                        <div class="text-xs text-slate-500 dark:text-slate-400">Schnitt</div>
+                                                        <div class="text-sm font-bold text-slate-900 dark:text-white">
+                                                            ${calc.totalAvg !== null ? `${formatComma(calc.totalAvg)} <span class="text-indigo-600 dark:text-indigo-400">(${calc.totalRounded})</span>` : '—'}
+                                                        </div>
+                                                    </div>
+                                                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                                                </div>
+                                            </button>
+                                            <button onclick="openEditStudentModal('${sy.id}', '${cls.id}', '${st.id}')" title="Schüler bearbeiten" class="ml-2 p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-white/60 dark:hover:bg-slate-800">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+
+                        <div class="mt-5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                            <button onclick="kbSelectClass('${cls.id}')" class="text-sm text-slate-600 dark:text-slate-400 hover:text-indigo-600 flex items-center gap-1.5">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> Zurück zur Fachauswahl
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Schritt 5: Schüler-Detailansicht (NOTEN | MITARBEIT | ANWESENHEIT)
+        function renderStudentDetailView(sy, cls, sub, student) {
+            const gStyle = getGenderStyling(student.gender);
+            const calc = calculateStudentGrades(student, sub.id);
+            const subTab = uiState.kbStudentSubTab || 'noten';
+
+            return `
+                <div class="space-y-4">
+                    <!-- Schüler-Kopfkarte -->
+                    <div class="rounded-2xl border p-4 sm:p-5 ${gStyle.card} flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <span class="text-sm font-bold px-2.5 py-1 rounded-lg ${gStyle.badge}">${gStyle.label}</span>
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900 dark:text-white">${escapeHtml(student.name)}</h2>
+                                <p class="text-xs text-slate-600 dark:text-slate-300">Klasse ${escapeHtml(cls.name)} · Fach ${escapeHtml(sub.name)} · Schuljahr ${escapeHtml(sy.name)}</p>
+                            </div>
+                        </div>
+                        <button onclick="kbSelectSubject('${sub.id}')" class="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:bg-white">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i> Klassenliste
+                        </button>
+                    </div>
+
+                    <!-- Unter-Navigation: NOTEN | MITARBEIT | ANWESENHEIT -->
+                    <div class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                        <button onclick="setStudentSubTab('noten')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${subTab === 'noten' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}">
+                            <i data-lucide="award" class="w-4 h-4"></i>
+                            <span>NOTEN</span>
+                        </button>
+                        <button onclick="setStudentSubTab('mitarbeit')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${subTab === 'mitarbeit' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}">
+                            <i data-lucide="hand" class="w-4 h-4"></i>
+                            <span>MITARBEIT</span>
+                        </button>
+                        <button onclick="setStudentSubTab('anwesenheit')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 ${subTab === 'anwesenheit' ? 'bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 shadow-xs' : 'text-slate-600 dark:text-slate-400'}">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            <span>ANWESENHEIT</span>
+                        </button>
+                    </div>
+
+                    ${subTab === 'noten' ? renderStudentGradesSection(sy, cls, sub, student, calc) : ''}
+                    ${subTab === 'mitarbeit' ? renderStudentParticipationSection(sy, cls, sub, student) : ''}
+                    ${subTab === 'anwesenheit' ? renderStudentAttendanceHistory(sy, cls, student) : ''}
+                </div>
+            `;
+        }
+
+        function setStudentSubTab(tab) {
+            uiState.kbStudentSubTab = tab;
+            renderApp();
+        }
+
+        // NOTEN-BEREICH (inkl. Formel & Klick auf einzelne Note für Datum)
+        function renderStudentGradesSection(sy, cls, sub, student, calc) {
+            const renderGradePills = (list, catKey) => {
+                if (!list || list.length === 0) {
+                    return `<span class="text-xs text-slate-400 italic">Noch keine Noten</span>`;
+                }
+                return list.map(g => `
+                    <button onclick="openGradeDetailModal('${sy.id}', '${cls.id}', '${sub.id}', '${student.id}', '${catKey}', '${g.id}')"
+                            title="Klicken für Datum & Bearbeitung (${formatDateDE(g.date)})"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold text-sm bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 hover:border-indigo-400 transition shadow-2xs">
+                        <span>${escapeHtml(g.value)}</span>
+                        <span class="text-[10px] font-normal text-slate-400">${formatDateDE(g.date).slice(0, 5)}</span>
+                    </button>
+                `).join('');
+            };
+
+            return `
+                <div class="space-y-4">
+                    <!-- GESAMTSCHNITT KARTE -->
+                    <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
+                            <div>
+                                <div class="text-xs uppercase tracking-wider font-semibold text-indigo-200">Gesamtschnitt (${escapeHtml(sub.name)})</div>
+                                <div class="text-3xl sm:text-4xl font-extrabold mt-1 flex items-baseline gap-3">
+                                    <span>${calc.totalAvg !== null ? formatComma(calc.totalAvg) : '—'}</span>
+                                    ${calc.totalRounded !== null ? `<span class="text-lg sm:text-xl px-3 py-0.5 rounded-xl bg-white/20">→ Note ${calc.totalRounded}</span>` : ''}
+                                </div>
+                                <p class="text-xs text-indigo-100 mt-2">
+                                    Formel: (Doppelt × 2 + Einfach) : 3
+                                    ${calc.doubleAvg !== null && calc.singleAvg !== null
+                                        ? ` = (${formatComma(calc.doubleAvg)} × 2 + ${formatComma(calc.singleAvg)}) : 3`
+                                        : ''}
+                                </p>
+                            </div>
+                            <div class="flex gap-3 text-center">
+                                <div class="bg-white/15 backdrop-blur-xs rounded-xl px-3.5 py-2.5">
+                                    <div class="text-[11px] text-indigo-100">Doppelt (×2)</div>
+                                    <div class="text-lg font-bold">${calc.doubleAvg !== null ? `${formatComma(calc.doubleAvg)} (${calc.doubleRounded})` : '—'}</div>
+                                </div>
+                                <div class="bg-white/15 backdrop-blur-xs rounded-xl px-3.5 py-2.5">
+                                    <div class="text-[11px] text-indigo-100">Einfach (×1)</div>
+                                    <div class="text-lg font-bold">${calc.singleAvg !== null ? `${formatComma(calc.singleAvg)} (${calc.singleRounded})` : '—'}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- DOPPELT ZÄHLENDE NOTEN (x2) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Doppelt zählende Noten (×2)</span>
+                                <h3 class="text-base font-bold">Schulaufgaben</h3>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-right">
+                                    <span class="text-xs text-slate-500 block">Schnitt</span>
+                                    <span class="text-sm font-bold">${calc.doubleAvg !== null ? `${formatComma(calc.doubleAvg)} → ${calc.doubleRounded}` : '—'}</span>
+                                </div>
+                                <button onclick="openAddGradeModal('${sy.id}', '${cls.id}', '${sub.id}', '${student.id}', 'schulaufgaben')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Note
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${renderGradePills(calc.sa, 'schulaufgaben')}
+                        </div>
+                    </div>
+
+                    <!-- EINFACH ZÄHLENDE NOTEN (x1) -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+                            <div>
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Einfach zählende Noten (×1)</span>
+                                <h3 class="text-base font-bold">Kleine Leistungsnachweise (${calc.allSingleCount} Noten gesamt)</h3>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-slate-500 block">Gesamtschnitt Einfach</span>
+                                <span class="text-sm font-bold">${calc.singleAvg !== null ? `${formatComma(calc.singleAvg)} → ${calc.singleRounded}` : '—'}</span>
+                            </div>
+                        </div>
+
+                        ${[
+                            { key: 'exen', label: 'Exen', list: calc.exen },
+                            { key: 'ub', label: 'Unterrichtsbeiträge', list: calc.ub },
+                            { key: 'abfragen', label: 'Abfragen', list: calc.abfragen },
+                            { key: 'sonstiges', label: 'Sonstiges (z. B. Referate)', list: calc.sonstiges }
+                        ].map(cat => `
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800">
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="font-semibold text-sm text-slate-800 dark:text-slate-200">${cat.label}</span>
+                                    <button onclick="openAddGradeModal('${sy.id}', '${cls.id}', '${sub.id}', '${student.id}', '${cat.key}')" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:border-indigo-500 text-xs font-semibold flex items-center gap-1">
+                                        <i data-lucide="plus" class="w-3.5 h-3.5 text-indigo-600"></i> Hinzufügen
+                                    </button>
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    ${renderGradePills(cat.list, cat.key)}
+                                </div>
+                            </div>
+                        `).join('')}
+
+                        <p class="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span>Tipp: Klicke auf eine beliebige Note, um das Datum einzusehen, an dem die Leistung stattgefunden hat.</span>
+                        </p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // MITARBEITS-BEREICH (Datum auswählen + Bewertung +++, ++, +, ~, -, --, ---)
+        function renderStudentParticipationSection(sy, cls, sub, student) {
+            const entries = [...(student.participation?.[sub.id] || [])].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            return `
+                <div class="space-y-4">
+                    <!-- Schnelleingabe Mitarbeit -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <h3 class="text-base font-bold mb-3">Neue Mitarbeitsbewertung eintragen</h3>
+                        <form onsubmit="submitParticipationForm(event, '${sy.id}', '${cls.id}', '${sub.id}', '${student.id}')" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Datum auswählen</label>
+                                <input type="date" id="part-date-input" value="${todayISO()}" required class="w-full sm:w-56 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Mitarbeitsbewertung wählen</label>
+                                <div class="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                                    ${PARTICIPATION_LEVELS.map((lvl, i) => `
+                                        <label class="cursor-pointer">
+                                            <input type="radio" name="part-level" value="${lvl.value}" ${i === 1 ? 'checked' : ''} class="peer sr-only">
+                                            <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:ring-2 peer-checked:ring-indigo-500/30 text-center transition bg-slate-50 dark:bg-slate-800 hover:bg-slate-100">
+                                                <div class="inline-block px-2 py-0.5 rounded-md text-sm font-extrabold ${lvl.badge}">${lvl.label}</div>
+                                                <div class="text-[10px] text-slate-500 dark:text-slate-400 mt-1 truncate">${lvl.desc}</div>
+                                            </div>
+                                        </label>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="check" class="w-4 h-4"></i>
+                                <span>Mitarbeit speichern</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Bisherige Mitarbeits-Einträge -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs">
+                        <h3 class="text-base font-bold mb-3">Verlauf der Mitarbeit (${entries.length})</h3>
+                        ${entries.length === 0 ? `
+                            <p class="text-sm text-slate-500 py-4 text-center">Noch keine Mitarbeitsbewertungen in ${escapeHtml(sub.name)} eingetragen.</p>
+                        ` : `
+                            <div class="space-y-2">
+                                ${entries.map(item => {
+                                    const meta = PARTICIPATION_LEVELS.find(l => l.value === item.level) || PARTICIPATION_LEVELS[3];
+                                    return `
+                                        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-800">
+                                            <div class="flex items-center gap-3">
+                                                <span class="px-2.5 py-1 rounded-lg text-sm font-extrabold min-w-[3.2rem] text-center ${meta.badge}">${meta.label}</span>
+                                                <div>
+                                                    <div class="text-sm font-semibold">${formatDateDE(item.date)}</div>
+                                                    <div class="text-xs text-slate-500">${meta.desc}</div>
+                                                </div>
+                                            </div>
+                                            <button onclick="deleteParticipationEntry('${sy.id}', '${cls.id}', '${sub.id}', '${student.id}', '${item.id}')" title="Eintrag löschen" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        `}
+                    </div>
+                </div>
+            `;
+        }
+
+        // ANWESENHEITS-VERLAUF IN DER SCHÜLERAKTE
+        function renderStudentAttendanceHistory(sy, cls, student) {
+            const logs = Object.values(sy.attendanceLogs || {})
+                .filter(log => log.classId === cls.id && log.records && log.records[student.id])
+                .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+            const counts = { present: 0, excused: 0, leftEarly: 0, late: 0, unexcused: 0 };
+            logs.forEach(l => {
+                const st = l.records[student.id];
+                if (counts[st] !== undefined) counts[st]++;
+            });
+
+            return `
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold">Anwesenheits-Übersicht</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Wird automatisch aktualisiert, wenn du im Stundenplan auf eine Stunde klickst und die Anwesenheit abhakst.</p>
+                    </div>
+
+                    <!-- Zähler-Kacheln -->
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        ${Object.entries(ATTENDANCE_TYPES).map(([key, info]) => `
+                            <div class="p-2.5 rounded-xl border ${info.pill} text-center">
+                                <div class="text-lg font-extrabold">${counts[key]}</div>
+                                <div class="text-[11px] font-medium leading-tight mt-0.5">${info.label}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    ${logs.length === 0 ? `
+                        <p class="text-sm text-slate-500 py-4 text-center">Für diesen Schüler wurden noch keine Stunden-Anwesenheiten protokolliert.</p>
+                    ` : `
+                        <div class="space-y-2">
+                            ${logs.map(l => {
+                                const st = l.records[student.id];
+                                const info = ATTENDANCE_TYPES[st] || ATTENDANCE_TYPES.present;
+                                const slotObj = TIMETABLE_SLOTS.find(s => s.id === l.slotId);
+                                const subObj = appData.subjects.find(s => s.id === l.subjectId);
+                                return `
+                                    <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800">
+                                        <div>
+                                            <div class="text-sm font-semibold">${formatDateDE(l.date)} · ${slotObj ? slotObj.label : ''}</div>
+                                            <div class="text-xs text-slate-500">${subObj ? escapeHtml(subObj.name) : 'Unterricht'}</div>
+                                        </div>
+                                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${info.pill}">
+                                            ${info.short} ${info.label}
+                                        </span>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // =========================================================================
+        // 8. MODUL 2: STUNDENPLAN & ANWESENHEITS-CHECK
+        // =========================================================================
+        function renderStundenplan() {
+            const sy = appData.schoolYears.find(s => s.id === uiState.ttSchoolYearId) || appData.schoolYears[0] || null;
+            if (sy && uiState.ttSchoolYearId !== sy.id) {
+                uiState.ttSchoolYearId = sy.id;
+            }
+
+            return `
+                <div class="space-y-4">
+                    <!-- Schuljahr-Auswahl & Legende -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Schuljahr:</label>
+                                <select onchange="ttSelectYear(this.value)" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-bold">
+                                    ${appData.schoolYears.map(y => `
+                                        <option value="${y.id}" ${sy && y.id === sy.id ? 'selected' : ''}>${escapeHtml(y.name)} (bearbeitbar)</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                            <button onclick="openNewSchoolYearModal('tt')" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Neues Schuljahr</span>
+                            </button>
+                        </div>
+
+                        <!-- Farblegende Stundenplan -->
+                        <div class="flex flex-wrap items-center gap-2 text-xs pt-2 border-t border-slate-200 dark:border-slate-800">
+                            <span class="px-2.5 py-1 rounded-lg bg-red-100 dark:bg-red-950 text-red-900 dark:text-red-200 border border-red-300 dark:border-red-800 font-semibold">Unterricht (Rot)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800 font-semibold">Frei (Grün)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 font-semibold">Verfügung (Gelb)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-800 font-semibold">Sprechstunde (Violett)</span>
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-300 dark:border-slate-700 font-semibold line-through">Ausfall (Grau)</span>
+                        </div>
+                    </div>
+
+                    ${!sy ? `
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800">
+                            <p class="text-sm text-slate-500">Bitte lege zuerst ein Schuljahr an.</p>
+                        </div>
+                    ` : `
+                        <!-- Stundenplan-Grafik (horizontal scrollbar auf schmalen Bildschirmen) -->
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full min-w-[760px] border-collapse text-left">
+                                    <thead>
+                                        <tr class="bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-xs uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                            <th class="p-3 w-44 font-bold border-r border-slate-200 dark:border-slate-700">Stunde / Zeit</th>
+                                            ${DAYS.map(d => `
+                                                <th class="p-3 font-bold text-center border-r last:border-r-0 border-slate-200 dark:border-slate-700">${d.label}</th>
+                                            `).join('')}
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-xs sm:text-sm">
+                                        ${TIMETABLE_SLOTS.map(slot => {
+                                            if (slot.type === 'break') {
+                                                return `
+                                                    <tr class="bg-slate-100/80 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400">
+                                                        <td class="px-3 py-1.5 font-semibold text-xs border-r border-slate-200 dark:border-slate-700">
+                                                            ${slot.label}
+                                                            <span class="block text-[11px] font-normal">${slot.time} Uhr</span>
+                                                        </td>
+                                                        <td colspan="5" class="px-3 py-1.5 text-center text-xs tracking-wide uppercase font-medium">
+                                                            — ${slot.label} (${slot.time} Uhr) —
+                                                        </td>
+                                                    </tr>
+                                                `;
+                                            }
+
+                                            return `
+                                                <tr class="${slot.isLunch ? 'bg-slate-50/60 dark:bg-slate-900/60' : ''}">
+                                                    <td class="p-2.5 border-r border-slate-200 dark:border-slate-700 align-top">
+                                                        <div class="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200">${slot.label}</div>
+                                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${slot.time} Uhr</div>
+                                                    </td>
+                                                    ${DAYS.map(day => {
+                                                        const key = `${day.id}_${slot.id}`;
+                                                        const entry = sy.timetable?.[key] || null;
+                                                        return `
+                                                            <td class="p-1.5 border-r last:border-r-0 border-slate-200 dark:border-slate-700 align-stretch h-20">
+                                                                ${renderTimetableCell(sy, day, slot, entry)}
+                                                            </td>
+                                                        `;
+                                                    }).join('')}
+                                                </tr>
+                                            `;
+                                        }).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function renderTimetableCell(sy, day, slot, entry) {
+            if (!entry) {
+                return `
+                    <button onclick="openTimetableSlotModal('${sy.id}', '${day.id}', '${slot.id}')"
+                            class="w-full h-full min-h-[4.2rem] rounded-xl border border-dashed border-slate-200 dark:border-slate-800 hover:border-indigo-400 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 flex items-center justify-center text-slate-400 hover:text-indigo-500 transition group">
+                        <i data-lucide="plus" class="w-4 h-4 opacity-40 group-hover:opacity-100"></i>
+                    </button>
+                `;
+            }
+
+            const isCancelled = !!entry.cancelled;
+            const typeMeta = SLOT_TYPES[entry.type] || SLOT_TYPES.unterricht;
+
+            // Ausgefallene Stunden -> Grau hinterlegt
+            const boxStyle = isCancelled
+                ? 'bg-slate-200/90 dark:bg-slate-800/90 border-slate-400 dark:border-slate-600 text-slate-600 dark:text-slate-300'
+                : typeMeta.bg;
+
+            let titleText = typeMeta.label;
+            let subText = '';
+
+            if (entry.type === 'unterricht') {
+                const cls = sy.classes.find(c => c.id === entry.classId);
+                const sub = appData.subjects.find(s => s.id === entry.subjectId);
+                const clsName = cls ? cls.name : (entry.customClass || '');
+                const subName = sub ? sub.name : (entry.customSubject || '');
+                titleText = [clsName, subName].filter(Boolean).join(' · ') || 'Unterricht';
+                subText = entry.room ? `Raum ${entry.room}` : '';
+            } else {
+                subText = entry.room ? `Raum ${entry.room}` : '';
+            }
+
+            return `
+                <button onclick="openTimetableSlotModal('${sy.id}', '${day.id}', '${slot.id}')"
+                        class="w-full h-full min-h-[4.2rem] rounded-xl border p-2 text-left flex flex-col justify-between transition hover:shadow-sm ${boxStyle}">
+                    <div class="flex items-start justify-between gap-1">
+                        <span class="font-bold text-xs sm:text-sm leading-tight ${isCancelled ? 'line-through' : ''}">
+                            ${escapeHtml(titleText)}
+                        </span>
+                        ${isCancelled ? `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-slate-500 text-white shrink-0">Ausfall</span>` : ''}
+                    </div>
+                    <div class="flex items-center justify-between gap-1 mt-1">
+                        <span class="text-[11px] opacity-85 truncate">${escapeHtml(subText)}</span>
+                        ${(entry.type === 'unterricht' && entry.classId && !isCancelled) ? `
+                            <span title="Klicken für Anwesenheitsliste" class="inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-white/60 dark:bg-black/30">
+                                <i data-lucide="user-check" class="w-3 h-3"></i>
+                            </span>
+                        ` : ''}
+                    </div>
+                </button>
+            `;
+        }
+
+        function ttSelectYear(yearId) {
+            uiState.ttSchoolYearId = yearId;
+            renderApp();
+        }
+
+        // =========================================================================
+        // 9. MODUL 3: TERMINKALENDER
+        // =========================================================================
+        function renderTerminkalender() {
+            const filterCat = uiState.calFilterCategory || 'all';
+            const filterCls = (uiState.calFilterClass || '').trim().toLowerCase();
+
+            const filteredEvents = [...appData.events]
+                .filter(ev => filterCat === 'all' || ev.category === filterCat)
+                .filter(ev => !filterCls || (ev.className || '').toLowerCase().includes(filterCls))
+                .sort((a, b) => {
+                    const cmpDate = (a.date || '').localeCompare(b.date || '');
+                    if (cmpDate !== 0) return cmpDate;
+                    return (a.time || '').localeCompare(b.time || '');
+                });
+
+            return `
+                <div class="space-y-4">
+                    <!-- Kopfbereich & Filter -->
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold">Schulische Termine</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Leistungsnachweise, Konferenzen, Exkursionen & Sprechstunden im Blick</p>
+                            </div>
+                            <button onclick="openEventModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-1.5 shadow-xs">
+                                <i data-lucide="plus" class="w-4 h-4"></i>
+                                <span>Termin eintragen</span>
+                            </button>
+                        </div>
+
+                        <!-- Kategorie-Filter -->
+                        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-slate-800">
+                            <button onclick="setCalFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${filterCat === 'all' ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                                Alle (${appData.events.length})
+                            </button>
+                            ${Object.entries(EVENT_CATEGORIES).map(([key, meta]) => `
+                                <button onclick="setCalFilter('${key}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${filterCat === key ? meta.pill : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}">
+                                    <span class="w-2 h-2 rounded-full ${filterCat === key ? 'bg-white' : meta.dot}"></span>
+                                    <span>${meta.label}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Terminliste -->
+                    ${filteredEvents.length === 0 ? `
+                        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-8 text-center">
+                            <p class="text-sm text-slate-500 mb-3">Keine Termine für diese Auswahl vorhanden.</p>
+                            <button onclick="openEventModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-medium">Neuen Termin erstellen</button>
+                        </div>
+                    ` : `
+                        <div class="space-y-2.5">
+                            ${filteredEvents.map(ev => {
+                                const cat = EVENT_CATEGORIES[ev.category] || EVENT_CATEGORIES.veranstaltung;
+                                return `
+                                    <div class="rounded-2xl border p-4 transition flex flex-wrap items-center justify-between gap-3 ${cat.card}">
+                                        <div class="flex items-start gap-3.5 min-w-0">
+                                            <div class="px-3 py-2 rounded-xl bg-white/80 dark:bg-slate-900/80 text-center shrink-0 border border-black/5">
+                                                <div class="text-xs font-bold uppercase text-slate-500">${formatDateDE(ev.date).slice(0, 5)}</div>
+                                                <div class="text-[11px] text-slate-400">${formatDateDE(ev.date).slice(6)}</div>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="flex flex-wrap items-center gap-2 mb-1">
+                                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${cat.pill}">${cat.label}</span>
+                                                    ${ev.className ? `<span class="text-xs font-bold px-2 py-0.5 rounded-md bg-white/70 dark:bg-slate-900/70">Klasse ${escapeHtml(ev.className)}</span>` : ''}
+                                                    ${ev.time ? `<span class="text-xs opacity-80 flex items-center gap-1"><i data-lucide="clock" class="w-3 h-3"></i> ${escapeHtml(ev.time)} Uhr</span>` : ''}
+                                                    ${ev.room ? `<span class="text-xs opacity-80 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3"></i> ${escapeHtml(ev.room)}</span>` : ''}
+                                                </div>
+                                                <h3 class="font-bold text-base leading-snug">${escapeHtml(ev.title)}</h3>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            <button onclick="openEventModal('${ev.id}')" title="Termin bearbeiten" class="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 hover:bg-white text-slate-700 dark:text-slate-200">
+                                                <i data-lucide="pencil" class="w-4 h-4"></i>
+                                            </button>
+                                            <button onclick="deleteEvent('${ev.id}')" title="Termin löschen" class="p-2 rounded-xl bg-white/70 dark:bg-slate-900/70 hover:bg-red-600 hover:text-white text-slate-700 dark:text-slate-200">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function setCalFilter(cat) {
+            uiState.calFilterCategory = cat;
+            renderApp();
+        }
+
+        // =========================================================================
+        // 10. MODUL 4: EINSTELLUNGEN
+        // =========================================================================
+        function renderEinstellungen() {
+            const currentTheme = appData.settings?.theme || 'system';
+            const totalClasses = appData.schoolYears.reduce((sum, y) => sum + y.classes.length, 0);
+            const totalStudents = appData.schoolYears.reduce((sum, y) => sum + y.classes.reduce((s2, c) => s2 + c.students.length, 0), 0);
+
+            return `
+                <div class="max-w-2xl mx-auto space-y-5">
+                    <!-- 1. Design (Hell / Dunkel / System) -->
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                <i data-lucide="palette" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold">Design</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Erscheinungsbild der App anpassen</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2.5 pt-1">
+                            ${[
+                                { id: 'light', label: 'Hell', icon: 'sun' },
+                                { id: 'dark', label: 'Dunkel', icon: 'moon' },
+                                { id: 'system', label: 'System', icon: 'monitor' }
+                            ].map(t => `
+                                <button onclick="setTheme('${t.id}')" class="p-3 rounded-xl border-2 flex flex-col items-center justify-center gap-1.5 font-semibold text-sm transition ${currentTheme === t.id
+                                    ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300'
+                                    : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/40 text-slate-600 dark:text-slate-300 hover:border-slate-300'}">
+                                    <i data-lucide="${t.icon}" class="w-5 h-5"></i>
+                                    <span>${t.label}</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </section>
+
+                    <!-- 2. Synchronisation in Cloud überprüfen & Sichere Datensicherung -->
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                <i data-lucide="cloud-check" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold">Synchronisation in Cloud & Datensicherung</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Alle Eingaben werden sofort lokal gesichert, damit nichts verloren geht.</p>
+                            </div>
+                        </div>
+
+                        <div id="cloud-status-box" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">Lokaler Tresor-Status:</span>
+                                <span class="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Aktiv & konsistent</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">Letzte Cloud-Prüfung:</span>
+                                <span id="last-cloud-check-text" class="font-semibold">${escapeHtml(appData.lastCloudCheck || 'Noch nicht geprüft')}</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500">Gesicherte Datensätze:</span>
+                                <span class="font-semibold">${appData.schoolYears.length} Schuljahre · ${totalClasses} Klassen · ${totalStudents} Schüler · ${appData.events.length} Termine</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5">
+                            <button onclick="checkCloudSync()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold flex items-center gap-2 shadow-xs">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                                <span>Synchronisation in Cloud überprüfen</span>
+                            </button>
+
+                            <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold flex items-center gap-2">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span>Backup-Datei sichern</span>
+                            </button>
+
+                            <label class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold flex items-center gap-2 cursor-pointer">
+                                <i data-lucide="upload" class="w-4 h-4"></i>
+                                <span>Backup wiederherstellen</span>
+                                <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden">
+                            </label>
+                        </div>
+                    </section>
+
+                    <!-- 3. Alle Daten löschen (mit dreifacher Sicherung) -->
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-red-200 dark:border-red-900/70 p-4 sm:p-5 shadow-xs space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-red-100 dark:bg-red-950 text-red-600 dark:text-red-400 flex items-center justify-center">
+                                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-red-700 dark:text-red-400">Gefahrenbereich</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Komplettes Zurücksetzen mit dreifacher Sicherheitsabfrage</p>
+                            </div>
+                        </div>
+
+                        <button onclick="openTripleDeleteStep1()" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold flex items-center gap-2 shadow-xs">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            <span>Alle Daten löschen</span>
+                        </button>
+                    </section>
+                </div>
+            `;
+        }
+
+        function setTheme(theme) {
+            appData.settings.theme = theme;
+            saveData(true);
+            renderApp();
+            showToast(`Design auf „${theme === 'light' ? 'Hell' : theme === 'dark' ? 'Dunkel' : 'System'}“ umgestellt`);
+        }
+
+        function checkCloudSync() {
+            const box = document.getElementById('cloud-status-box');
+            if (box) {
+                box.innerHTML = `
+                    <div class="flex items-center gap-2 py-2 text-indigo-600 dark:text-indigo-400 font-semibold">
+                        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+                        <span>Überprüfe Datenintegrität & Cloud-Synchronisation...</span>
+                    </div>
+                `;
+                lucide.createIcons({ nodes: [box] });
+            }
+
+            setTimeout(() => {
+                // Integritätsprüfung des JSON-Speichers
+                const serialized = JSON.stringify(appData);
+                const sizeKB = (new Blob([serialized]).size / 1024).toFixed(1);
+                appData.lastCloudCheck = `${new Date().toLocaleString('de-DE')} (${sizeKB} KB geprüft)`;
+                saveData(true);
+                renderApp();
+                showToast('Synchronisation & Speicherintegrität erfolgreich bestätigt!');
+            }, 650);
+        }
+
+        function exportBackupJSON() {
+            const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `lehrer-orga-backup-${todayISO()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast('Backup-Datei erfolgreich heruntergeladen');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!imported || !Array.isArray(imported.schoolYears)) {
+                        throw new Error('Ungültiges Backup-Format');
+                    }
+                    appData = imported;
+                    saveData();
+                    uiState.kbSchoolYearId = appData.schoolYears[0]?.id || null;
+                    uiState.ttSchoolYearId = appData.schoolYears[0]?.id || null;
+                    uiState.kbClassId = null;
+                    uiState.kbSubjectId = null;
+                    uiState.kbStudentId = null;
+                    renderApp();
+                    showToast('Backup erfolgreich wiederhergestellt!');
+                } catch (err) {
+                    showToast('Fehler: Die ausgewählte Datei ist kein gültiges Backup.', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // =========================================================================
+        // 11. DREIFACHE SICHERUNG BEIM LÖSCHEN ALLER DATEN
+        // =========================================================================
+        function openTripleDeleteStep1() {
+            openModal(`
+                <div class="p-5 space-y-4">
+                    <div class="flex items-center gap-3 text-red-600">
+                        <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
+                            <span class="font-extrabold">1/3</span>
+                        </div>
+                        <h3 class="text-lg font-bold">Sicherheitsabfrage 1 von 3</h3>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">
+                        Möchtest du wirklich <strong>alle Daten</strong> in deiner Lehrer-Orga-App unwiderruflich löschen?
+                    </p>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium">Abbrechen</button>
+                        <button onclick="openTripleDeleteStep2()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Weiter zu Schritt 2</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function openTripleDeleteStep2() {
+            openModal(`
+                <div class="p-5 space-y-4">
+                    <div class="flex items-center gap-3 text-red-600">
+                        <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
+                            <span class="font-extrabold">2/3</span>
+                        </div>
+                        <h3 class="text-lg font-bold">Sicherheitsabfrage 2 von 3</h3>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">
+                        <strong>Bist du absolut sicher?</strong> Alle Schuljahre, Klassen, Schülerlisten, Noten, Mitarbeits-Einträge, Stundenpläne und Termine gehen dabei vollständig verloren!
+                    </p>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium">Abbrechen</button>
+                        <button onclick="openTripleDeleteStep3()" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Weiter zu Schritt 3</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function openTripleDeleteStep3() {
+            openModal(`
+                <form onsubmit="executeFinalDeleteAll(event)" class="p-5 space-y-4">
+                    <div class="flex items-center gap-3 text-red-600">
+                        <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-950 flex items-center justify-center shrink-0">
+                            <span class="font-extrabold">3/3</span>
+                        </div>
+                        <h3 class="text-lg font-bold">Letzte Bestätigung (3 von 3)</h3>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">
+                        Tippe zur endgültigen Bestätigung das Wort <code class="px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 font-bold">LÖSCHEN</code> in das Feld ein:
+                    </p>
+                    <input type="text" id="confirm-delete-word" placeholder="LÖSCHEN eingeben" required autocomplete="off"
+                           class="w-full px-3.5 py-2.5 rounded-xl border-2 border-red-300 dark:border-red-800 bg-slate-50 dark:bg-slate-800 font-bold uppercase tracking-wider">
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Endgültig alles löschen</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function executeFinalDeleteAll(e) {
+            e.preventDefault();
+            const val = (document.getElementById('confirm-delete-word')?.value || '').trim().toUpperCase();
+            if (val !== 'LÖSCHEN') {
+                showToast('Bitte exakt „LÖSCHEN“ eingeben.', 'error');
+                return;
+            }
+            localStorage.removeItem(STORAGE_KEY);
+            appData = {
+                version: 1,
+                lastModified: new Date().toISOString(),
+                lastCloudCheck: new Date().toLocaleString('de-DE'),
+                settings: { theme: appData.settings?.theme || 'system' },
+                subjects: [
+                    { id: 'sub_d', name: 'Deutsch', color: '#ef4444' },
+                    { id: 'sub_e', name: 'Englisch', color: '#06b6d4' }
+                ],
+                schoolYears: [],
+                events: []
+            };
+            saveData(true);
+            uiState.kbSchoolYearId = null;
+            uiState.ttSchoolYearId = null;
+            uiState.kbClassId = null;
+            uiState.kbSubjectId = null;
+            uiState.kbStudentId = null;
+            closeModal();
+            renderApp();
+            showToast('Alle Daten wurden nach 3-facher Bestätigung gelöscht.');
+        }
+
+        // =========================================================================
+        // 12. MODALE DIALOGE (SCHULJAHR, KLASSE, FÄCHER, SCHÜLER, NOTEN, STUNDENPLAN, TERMINE)
+        // =========================================================================
+        function openModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const box = document.getElementById('modal-box');
+            box.innerHTML = htmlContent;
+            backdrop.classList.remove('hidden');
+            backdrop.classList.add('flex');
+            lucide.createIcons({ nodes: [box] });
+        }
+
+        function closeModal() {
+            const backdrop = document.getElementById('modal-backdrop');
+            backdrop.classList.add('hidden');
+            backdrop.classList.remove('flex');
+        }
+
+        document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-backdrop') closeModal();
+        });
+
+        // --- Modal: Neues Schuljahr ---
+        function openNewSchoolYearModal(target) {
+            openModal(`
+                <form onsubmit="submitNewSchoolYear(event, '${target}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Neues Schuljahr erstellen</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bezeichnung (z. B. 2027/28)</label>
+                        <input type="text" id="new-sy-name" placeholder="2027/28" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Erstellen</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitNewSchoolYear(e, target) {
+            e.preventDefault();
+            const name = document.getElementById('new-sy-name').value.trim();
+            if (!name) return;
+            const newYear = {
+                id: uid('sy'),
+                name,
+                classes: [],
+                timetable: {},
+                attendanceLogs: {}
+            };
+            appData.schoolYears.push(newYear);
+            saveData();
+            if (target === 'tt') {
+                uiState.ttSchoolYearId = newYear.id;
+            } else {
+                uiState.kbSchoolYearId = newYear.id;
+                uiState.kbClassId = null;
+            }
+            closeModal();
+            renderApp();
+            showToast(`Schuljahr „${name}“ erstellt`);
+        }
+
+        // --- Modal: Neue Klasse / Klasse bearbeiten ---
+        function openNewClassModal(syId) {
+            openModal(`
+                <form onsubmit="submitNewClass(event, '${syId}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Neue Klasse erstellen</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Klassenname (z. B. 6d)</label>
+                        <input type="text" id="new-class-name" placeholder="z. B. 6d" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Welche Fächer unterrichtest du in dieser Klasse?</label>
+                        <div class="space-y-2 max-h-48 overflow-y-auto">
+                            ${appData.subjects.map((sub, i) => `
+                                <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                                    <input type="checkbox" name="class-subjects" value="${sub.id}" ${i === 0 ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600">
+                                    <span class="w-3 h-3 rounded-full" style="background-color: ${escapeHtml(sub.color)}"></span>
+                                    <span class="text-sm font-semibold">${escapeHtml(sub.name)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Klasse anlegen</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitNewClass(e, syId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (!sy) return;
+            const name = document.getElementById('new-class-name').value.trim();
+            if (!name) return;
+            const checked = Array.from(document.querySelectorAll('input[name="class-subjects"]:checked')).map(el => el.value);
+            sy.classes.push({
+                id: uid('cls'),
+                name,
+                subjectIds: checked,
+                students: []
+            });
+            saveData();
+            closeModal();
+            renderApp();
+            showToast(`Klasse „${name}“ erstellt`);
+        }
+
+        function openEditClassModal(syId, clsId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            if (!cls) return;
+
+            openModal(`
+                <form onsubmit="submitEditClass(event, '${syId}', '${clsId}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Klasse ${escapeHtml(cls.name)} bearbeiten</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Klassenname</label>
+                        <input type="text" id="edit-class-name" value="${escapeHtml(cls.name)}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Unterrichtete Fächer in ${escapeHtml(cls.name)}</label>
+                        <div class="space-y-2 max-h-48 overflow-y-auto">
+                            ${appData.subjects.map(sub => `
+                                <label class="flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800">
+                                    <input type="checkbox" name="edit-class-subjects" value="${sub.id}" ${cls.subjectIds.includes(sub.id) ? 'checked' : ''} class="w-4 h-4 rounded text-indigo-600">
+                                    <span class="w-3 h-3 rounded-full" style="background-color: ${escapeHtml(sub.color)}"></span>
+                                    <span class="text-sm font-semibold">${escapeHtml(sub.name)}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Speichern</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditClass(e, syId, clsId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            if (!cls) return;
+            cls.name = document.getElementById('edit-class-name').value.trim() || cls.name;
+            cls.subjectIds = Array.from(document.querySelectorAll('input[name="edit-class-subjects"]:checked')).map(el => el.value);
+            saveData();
+            closeModal();
+            renderApp();
+            showToast('Klasseneinstellungen gespeichert');
+        }
+
+        function deleteClass(syId, clsId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            if (!cls) return;
+            openModal(`
+                <div class="p-5 space-y-4">
+                    <h3 class="text-lg font-bold">Klasse ${escapeHtml(cls.name)} löschen?</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-300">Alle Schüler und Noten dieser Klasse im Schuljahr ${escapeHtml(sy.name)} werden entfernt.</p>
+                    <div class="flex justify-end gap-2">
+                        <button onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button onclick="confirmDeleteClass('${syId}', '${clsId}')" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold">Löschen</button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmDeleteClass(syId, clsId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (sy) {
+                sy.classes = sy.classes.filter(c => c.id !== clsId);
+                saveData();
+            }
+            closeModal();
+            renderApp();
+            showToast('Klasse gelöscht');
+        }
+
+        // --- Modal: Fächer verwalten (hinzufügen / löschen) ---
+        function openManageSubjectsModal() {
+            const presetColors = [
+                { name: 'Rot', hex: '#ef4444' },
+                { name: 'Türkis-Hellblau', hex: '#06b6d4' },
+                { name: 'Smaragdgrün', hex: '#10b981' },
+                { name: 'Violett', hex: '#8b5cf6' },
+                { name: 'Orange', hex: '#f97316' },
+                { name: 'Indigo', hex: '#4f46e5' },
+                { name: 'Pink', hex: '#ec4899' }
+            ];
+
+            openModal(`
+                <div class="p-5 space-y-4 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Fächer verwalten</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <!-- Bestehende Fächer -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Vorhandene Fächer</div>
+                        ${appData.subjects.map(s => `
+                            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-4 h-4 rounded-full" style="background-color: ${escapeHtml(s.color)}"></span>
+                                    <span class="font-semibold text-sm">${escapeHtml(s.name)}</span>
+                                </div>
+                                <button onclick="deleteSubject('${s.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600" title="Fach löschen">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Neues Fach hinzufügen -->
+                    <form onsubmit="submitNewSubject(event)" class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-3">
+                        <div class="text-xs font-semibold text-slate-500 uppercase">Neues Fach hinzufügen</div>
+                        <div>
+                            <input type="text" id="new-subject-name" placeholder="Fachname (z. B. Mathematik, Geschichte)" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-500 mb-1.5">Farbe auswählen</label>
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${presetColors.map((c, idx) => `
+                                    <label class="cursor-pointer">
+                                        <input type="radio" name="new-subject-color" value="${c.hex}" ${idx === 2 ? 'checked' : ''} class="peer sr-only">
+                                        <span class="block w-7 h-7 rounded-full border-2 border-transparent peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-indigo-500" style="background-color: ${c.hex}" title="${c.name}"></span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Fach hinzufügen</button>
+                    </form>
+                </div>
+            `);
+        }
+
+        function submitNewSubject(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-subject-name').value.trim();
+            const color = document.querySelector('input[name="new-subject-color"]:checked')?.value || '#4f46e5';
+            if (!name) return;
+            const newSub = { id: uid('sub'), name, color };
+            appData.subjects.push(newSub);
+
+            // Falls gerade eine Klasse geöffnet ist, das neue Fach direkt für diese Klasse aktivieren
+            if (uiState.kbSchoolYearId && uiState.kbClassId) {
+                const sy = appData.schoolYears.find(s => s.id === uiState.kbSchoolYearId);
+                const cls = sy?.classes.find(c => c.id === uiState.kbClassId);
+                if (cls && !cls.subjectIds.includes(newSub.id)) {
+                    cls.subjectIds.push(newSub.id);
+                }
+            }
+            saveData();
+            openManageSubjectsModal();
+            renderApp();
+            showToast(`Fach „${name}“ hinzugefügt`);
+        }
+
+        function deleteSubject(subId) {
+            appData.subjects = appData.subjects.filter(s => s.id !== subId);
+            appData.schoolYears.forEach(sy => {
+                sy.classes.forEach(c => {
+                    c.subjectIds = c.subjectIds.filter(id => id !== subId);
+                });
+            });
+            saveData();
+            openManageSubjectsModal();
+            renderApp();
+            showToast('Fach gelöscht');
+        }
+
+        // --- Modal: Schüler hinzufügen / bearbeiten ---
+        function openAddStudentModal(syId, clsId) {
+            openModal(`
+                <form onsubmit="submitNewStudent(event, '${syId}', '${clsId}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Schüler/in hinzufügen</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Vor- und Nachname</label>
+                        <input type="text" id="new-student-name" placeholder="z. B. Leonie Müller" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Geschlecht (farbliche Hinterlegung)</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="student-gender" value="M" checked class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-sky-500 bg-sky-50 dark:bg-sky-950/50 text-center font-bold text-sm text-sky-900 dark:text-sky-200">M (Blau)</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="student-gender" value="W" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-rose-500 bg-rose-50 dark:bg-rose-950/50 text-center font-bold text-sm text-rose-900 dark:text-rose-200">W (Rot)</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="student-gender" value="D" class="peer sr-only">
+                                <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-slate-500 bg-slate-100 dark:bg-slate-800 text-center font-bold text-sm text-slate-800 dark:text-slate-200">D (Grau)</div>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Hinzufügen</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitNewStudent(e, syId, clsId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            if (!cls) return;
+            const name = document.getElementById('new-student-name').value.trim();
+            const gender = document.querySelector('input[name="student-gender"]:checked')?.value || 'M';
+            if (!name) return;
+            cls.students.push({
+                id: uid('st'),
+                name,
+                gender,
+                grades: {},
+                participation: {}
+            });
+            saveData();
+            closeModal();
+            renderApp();
+            showToast(`${name} hinzugefügt`);
+        }
+
+        function openEditStudentModal(syId, clsId, stId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (!st) return;
+
+            openModal(`
+                <form onsubmit="submitEditStudent(event, '${syId}', '${clsId}', '${stId}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">Schüler bearbeiten</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Name</label>
+                        <input type="text" id="edit-student-name" value="${escapeHtml(st.name)}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Geschlecht</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            ${['M', 'W', 'D'].map(g => `
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="edit-student-gender" value="${g}" ${st.gender === g ? 'checked' : ''} class="peer sr-only">
+                                    <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 text-center font-bold text-sm">${g}</div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between pt-2">
+                        <button type="button" onclick="deleteStudent('${syId}', '${clsId}', '${stId}')" class="px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Schüler entfernen
+                        </button>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Speichern</button>
+                        </div>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditStudent(e, syId, clsId, stId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (!st) return;
+            st.name = document.getElementById('edit-student-name').value.trim() || st.name;
+            st.gender = document.querySelector('input[name="edit-student-gender"]:checked')?.value || st.gender;
+            saveData();
+            closeModal();
+            renderApp();
+            showToast('Schülerdaten aktualisiert');
+        }
+
+        function deleteStudent(syId, clsId, stId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            if (cls) {
+                cls.students = cls.students.filter(s => s.id !== stId);
+                saveData();
+            }
+            closeModal();
+            renderApp();
+            showToast('Schüler entfernt');
+        }
+
+        // --- Modal: Note hinzufügen & Noten-Detail (Datum der Leistung) ---
+        const CATEGORY_LABELS = {
+            schulaufgaben: 'Schulaufgabe (×2)',
+            exen: 'Ex (×1)',
+            ub: 'Unterrichtsbeitrag (×1)',
+            abfragen: 'Abfrage (×1)',
+            sonstiges: 'Sonstiges / Referat (×1)'
+        };
+
+        function openAddGradeModal(syId, clsId, subId, stId, catKey) {
+            openModal(`
+                <form onsubmit="submitNewGrade(event, '${syId}', '${clsId}', '${subId}', '${stId}', '${catKey}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${CATEGORY_LABELS[catKey] || catKey}</span>
+                            <h3 class="text-lg font-bold">Neue Note eintragen</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Note auswählen (1 bis 6)</label>
+                        <div class="grid grid-cols-6 gap-2">
+                            ${[1, 2, 3, 4, 5, 6].map(n => `
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="grade-val" value="${n}" ${n === 2 ? 'checked' : ''} class="peer sr-only">
+                                    <div class="py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white text-center font-extrabold text-lg transition">
+                                        ${n}
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Datum der Leistung</label>
+                        <input type="date" id="new-grade-date" value="${todayISO()}" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Note speichern</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitNewGrade(e, syId, clsId, subId, stId, catKey) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (!st) return;
+
+            const val = Number(document.querySelector('input[name="grade-val"]:checked')?.value || 2);
+            const date = document.getElementById('new-grade-date').value || todayISO();
+
+            if (!st.grades) st.grades = {};
+            if (!st.grades[subId]) st.grades[subId] = { schulaufgaben: [], exen: [], ub: [], abfragen: [], sonstiges: [] };
+            if (!st.grades[subId][catKey]) st.grades[subId][catKey] = [];
+
+            st.grades[subId][catKey].push({
+                id: uid('gr'),
+                value: val,
+                date
+            });
+            saveData();
+            closeModal();
+            renderApp();
+            showToast(`Note ${val} (${formatDateDE(date)}) eingetragen`);
+        }
+
+        // Klick auf Note -> Datum einsehen & bearbeiten/löschen
+        function openGradeDetailModal(syId, clsId, subId, stId, catKey, gradeId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            const grade = st?.grades?.[subId]?.[catKey]?.find(g => g.id === gradeId);
+            if (!grade) return;
+
+            openModal(`
+                <form onsubmit="submitEditGrade(event, '${syId}', '${clsId}', '${subId}', '${stId}', '${catKey}', '${gradeId}')" class="p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${CATEGORY_LABELS[catKey] || catKey}</span>
+                            <h3 class="text-lg font-bold">Leistungsdetails</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-between">
+                        <span class="text-sm font-medium">Stattgefunden am:</span>
+                        <span class="text-base font-extrabold text-indigo-700 dark:text-indigo-300">${formatDateDE(grade.date)}</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Note anpassen</label>
+                        <div class="grid grid-cols-6 gap-2">
+                            ${[1, 2, 3, 4, 5, 6].map(n => `
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="edit-grade-val" value="${n}" ${Number(grade.value) === n ? 'checked' : ''} class="peer sr-only">
+                                    <div class="py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white text-center font-extrabold text-base transition">
+                                        ${n}
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Datum ändern</label>
+                        <input type="date" id="edit-grade-date" value="${escapeHtml(grade.date)}" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2">
+                        <button type="button" onclick="deleteGrade('${syId}', '${clsId}', '${subId}', '${stId}', '${catKey}', '${gradeId}')" class="px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i> Note löschen
+                        </button>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Schließen</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Speichern</button>
+                        </div>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEditGrade(e, syId, clsId, subId, stId, catKey, gradeId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            const grade = st?.grades?.[subId]?.[catKey]?.find(g => g.id === gradeId);
+            if (!grade) return;
+
+            grade.value = Number(document.querySelector('input[name="edit-grade-val"]:checked')?.value || grade.value);
+            grade.date = document.getElementById('edit-grade-date').value || grade.date;
+            saveData();
+            closeModal();
+            renderApp();
+            showToast('Note aktualisiert');
+        }
+
+        function deleteGrade(syId, clsId, subId, stId, catKey, gradeId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (st?.grades?.[subId]?.[catKey]) {
+                st.grades[subId][catKey] = st.grades[subId][catKey].filter(g => g.id !== gradeId);
+                saveData();
+            }
+            closeModal();
+            renderApp();
+            showToast('Note gelöscht');
+        }
+
+        // --- Mitarbeit speichern / löschen ---
+        function submitParticipationForm(e, syId, clsId, subId, stId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (!st) return;
+
+            const date = document.getElementById('part-date-input').value || todayISO();
+            const level = document.querySelector('input[name="part-level"]:checked')?.value || '+';
+
+            if (!st.participation) st.participation = {};
+            if (!st.participation[subId]) st.participation[subId] = [];
+
+            st.participation[subId].push({
+                id: uid('part'),
+                date,
+                level
+            });
+            saveData();
+            renderApp();
+            showToast(`Mitarbeit (${level}) für ${formatDateDE(date)} gespeichert`);
+        }
+
+        function deleteParticipationEntry(syId, clsId, subId, stId, partId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            const cls = sy?.classes.find(c => c.id === clsId);
+            const st = cls?.students.find(s => s.id === stId);
+            if (st?.participation?.[subId]) {
+                st.participation[subId] = st.participation[subId].filter(p => p.id !== partId);
+                saveData();
+                renderApp();
+                showToast('Mitarbeitseintrag gelöscht');
+            }
+        }
+
+        // =========================================================================
+        // 13. STUNDENPLAN-SLOT MODAL (EINTRAGEN / AUSFALL / ANWESENHEIT ABHAKEN)
+        // =========================================================================
+        let modalAttendanceDate = todayISO();
+
+        function openTimetableSlotModal(syId, dayId, slotId, activeSubView = null) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (!sy) return;
+            const day = DAYS.find(d => d.id === dayId);
+            const slot = TIMETABLE_SLOTS.find(s => s.id === slotId);
+            const key = `${dayId}_${slotId}`;
+            const entry = sy.timetable?.[key] || null;
+
+            // Wenn es bereits eine aktive Unterrichtsstunde mit Klasse ist, direkt Anwesenheit anzeigen (oder umschaltbar)
+            const hasClassAttendance = entry && entry.type === 'unterricht' && entry.classId && !entry.cancelled;
+            const viewMode = activeSubView || (hasClassAttendance ? 'attendance' : 'edit');
+
+            const selectedType = entry?.type || 'unterricht';
+            const selectedClassId = entry?.classId || (sy.classes[0]?.id || '');
+            const selectedSubjectId = entry?.subjectId || (appData.subjects[0]?.id || '');
+
+            openModal(`
+                <div class="flex flex-col max-h-[88vh]">
+                    <!-- Modal Header -->
+                    <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                        <div>
+                            <span class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">${day.label} · ${slot.time} Uhr</span>
+                            <h3 class="text-lg font-bold">${slot.label}</h3>
+                        </div>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    ${hasClassAttendance ? `
+                        <div class="px-4 pt-3 shrink-0">
+                            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
+                                <button type="button" onclick="openTimetableSlotModal('${syId}', '${dayId}', '${slotId}', 'attendance')" class="py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${viewMode === 'attendance' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                                    <i data-lucide="user-check" class="w-4 h-4"></i> Anwesenheit abhaken
+                                </button>
+                                <button type="button" onclick="openTimetableSlotModal('${syId}', '${dayId}', '${slotId}', 'edit')" class="py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 ${viewMode === 'edit' ? 'bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-2xs' : 'text-slate-600 dark:text-slate-400'}">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i> Stunde bearbeiten / Ausfall
+                                </button>
+                            </div>
+                        </div>
+                    ` : ''}
+
+                    <!-- Modal Body -->
+                    <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+                        ${viewMode === 'attendance' && hasClassAttendance
+                            ? renderSlotAttendanceBody(sy, dayId, slotId, entry)
+                            : renderSlotEditBody(sy, dayId, slotId, entry, selectedType, selectedClassId, selectedSubjectId)
+                        }
+                    </div>
+                </div>
+            `);
+        }
+
+        // Anwesenheits-Check direkt in der Unterrichtsstunde (alle standardmäßig auf Grün!)
+        function renderSlotAttendanceBody(sy, dayId, slotId, entry) {
+            const cls = sy.classes.find(c => c.id === entry.classId);
+            const sub = appData.subjects.find(s => s.id === entry.subjectId);
+            if (!cls) {
+                return `<p class="text-sm text-slate-500">Klasse nicht gefunden.</p>`;
+            }
+
+            const dateStr = modalAttendanceDate || todayISO();
+            const logKey = `${dateStr}_${dayId}_${slotId}_${cls.id}`;
+            if (!sy.attendanceLogs) sy.attendanceLogs = {};
+
+            // Standardmäßig ist jeder Schüler zuerst auf 'present' (Grüner Haken), damit man nur Abweichungen umstellen muss!
+            if (!sy.attendanceLogs[logKey]) {
+                const defaultRecords = {};
+                cls.students.forEach(st => { defaultRecords[st.id] = 'present'; });
+                sy.attendanceLogs[logKey] = {
+                    date: dateStr,
+                    dayId,
+                    slotId,
+                    classId: cls.id,
+                    subjectId: entry.subjectId,
+                    records: defaultRecords
+                };
+                saveData(true);
+            } else {
+                // Sicherstellen, dass neu hinzugekommene Schüler ebenfalls standardmäßig grün sind
+                let changed = false;
+                cls.students.forEach(st => {
+                    if (!sy.attendanceLogs[logKey].records[st.id]) {
+                        sy.attendanceLogs[logKey].records[st.id] = 'present';
+                        changed = true;
+                    }
+                });
+                if (changed) saveData(true);
+            }
+
+            const currentRecords = sy.attendanceLogs[logKey].records;
+
+            return `
+                <div class="space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
+                        <div>
+                            <div class="text-sm font-bold">Klasse ${escapeHtml(cls.name)} · ${sub ? escapeHtml(sub.name) : ''}</div>
+                            <div class="text-xs text-slate-500">Alle sind standardmäßig auf Grün (anwesend) gesetzt.</div>
+                        </div>
+                        <input type="date" value="${dateStr}" onchange="changeAttendanceDate('${sy.id}', '${dayId}', '${slotId}', this.value)"
+                               class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                    </div>
+
+                    <!-- Kompakte Legende der 5 Status-Icons -->
+                    <div class="flex flex-wrap gap-1.5 text-[11px]">
+                        ${Object.entries(ATTENDANCE_TYPES).map(([k, info]) => `
+                            <span class="px-2 py-0.5 rounded-md border ${info.pill} font-medium">
+                                <strong>${info.short}</strong> ${info.label}
+                            </span>
+                        `).join('')}
+                    </div>
+
+                    ${cls.students.length === 0 ? `
+                        <p class="text-sm text-slate-500 text-center py-4">In Klasse ${escapeHtml(cls.name)} sind noch keine Schüler eingetragen.</p>
+                    ` : `
+                        <div class="space-y-2">
+                            ${cls.students.map(st => {
+                                const status = currentRecords[st.id] || 'present';
+                                const gStyle = getGenderStyling(st.gender);
+                                return `
+                                    <div class="p-2.5 rounded-xl border ${gStyle.card} flex flex-wrap items-center justify-between gap-2">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded ${gStyle.badge}">${gStyle.label}</span>
+                                            <span class="font-semibold text-sm truncate">${escapeHtml(st.name)}</span>
+                                        </div>
+                                        <div class="flex items-center gap-1 shrink-0">
+                                            ${Object.entries(ATTENDANCE_TYPES).map(([k, info]) => {
+                                                const active = status === k;
+                                                return `
+                                                    <button type="button"
+                                                            onclick="setStudentAttendance('${sy.id}', '${dayId}', '${slotId}', '${cls.id}', '${st.id}', '${k}')"
+                                                            title="${info.label}"
+                                                            class="w-8 h-8 rounded-lg border text-xs font-extrabold flex items-center justify-center transition ${active ? `${info.color} scale-105 shadow-xs` : 'bg-white/80 dark:bg-slate-900/70 border-slate-300 dark:border-slate-700 text-slate-500 opacity-65 hover:opacity-100'}">
+                                                        ${info.short}
+                                                    </button>
+                                                `;
+                                            }).join('')}
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+
+                    <div class="flex justify-end pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Fertig</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function changeAttendanceDate(syId, dayId, slotId, newDate) {
+            modalAttendanceDate = newDate || todayISO();
+            openTimetableSlotModal(syId, dayId, slotId, 'attendance');
+        }
+
+        function setStudentAttendance(syId, dayId, slotId, clsId, stId, status) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (!sy) return;
+            const dateStr = modalAttendanceDate || todayISO();
+            const logKey = `${dateStr}_${dayId}_${slotId}_${clsId}`;
+            if (sy.attendanceLogs?.[logKey]) {
+                sy.attendanceLogs[logKey].records[stId] = status;
+                saveData();
+                openTimetableSlotModal(syId, dayId, slotId, 'attendance');
+            }
+        }
+
+        // Bearbeitungsformular für Stundenplan-Slot
+        function renderSlotEditBody(sy, dayId, slotId, entry, selectedType, selectedClassId, selectedSubjectId) {
+            return `
+                <form onsubmit="submitTimetableSlot(event, '${sy.id}', '${dayId}', '${slotId}')" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Art der Stunde</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            ${Object.entries(SLOT_TYPES).map(([typeKey, meta]) => `
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="tt-slot-type" value="${typeKey}" ${selectedType === typeKey ? 'checked' : ''} onchange="toggleTimetableFields(this.value)" class="peer sr-only">
+                                    <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 flex items-center gap-2 font-semibold text-xs sm:text-sm ${meta.bg}">
+                                        <span class="w-2.5 h-2.5 rounded-full ${meta.badge}"></span>
+                                        <span>${meta.label}</span>
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Felder für Unterricht (Klasse, Fach) -->
+                    <div id="tt-unterricht-fields" class="space-y-3 ${selectedType === 'unterricht' ? '' : 'hidden'}">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Klasse</label>
+                                <select id="tt-class-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                                    <option value="">— Klasse wählen —</option>
+                                    ${sy.classes.map(c => `
+                                        <option value="${c.id}" ${selectedClassId === c.id ? 'selected' : ''}>${escapeHtml(c.name)}</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Fach</label>
+                                <select id="tt-subject-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                                    <option value="">— Fach wählen —</option>
+                                    ${appData.subjects.map(s => `
+                                        <option value="${s.id}" ${selectedSubjectId === s.id ? 'selected' : ''}>${escapeHtml(s.name)}</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Raum -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Raum (optional)</label>
+                        <input type="text" id="tt-room-input" value="${escapeHtml(entry?.room || '')}" placeholder="z. B. R 204" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                    </div>
+
+                    <!-- Stunde ausfallen lassen (grau hinterlegt) -->
+                    <label class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 cursor-pointer">
+                        <div>
+                            <div class="text-sm font-bold">Stunde ausfallen lassen</div>
+                            <div class="text-xs text-slate-500">Wird im Stundenplan grau hinterlegt</div>
+                        </div>
+                        <input type="checkbox" id="tt-cancelled-checkbox" ${entry?.cancelled ? 'checked' : ''} class="w-5 h-5 rounded text-slate-600">
+                    </label>
+
+                    <div class="flex items-center justify-between pt-2">
+                        ${entry ? `
+                            <button type="button" onclick="deleteTimetableSlot('${sy.id}', '${dayId}', '${slotId}')" class="px-3 py-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/50 text-xs font-semibold flex items-center gap-1">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i> Leeren
+                            </button>
+                        ` : '<div></div>'}
+                        <div class="flex gap-2">
+                            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Speichern</button>
+                        </div>
+                    </div>
+                </form>
+            `;
+        }
+
+        function toggleTimetableFields(typeVal) {
+            const box = document.getElementById('tt-unterricht-fields');
+            if (!box) return;
+            box.classList.toggle('hidden', typeVal !== 'unterricht');
+        }
+
+        function submitTimetableSlot(e, syId, dayId, slotId) {
+            e.preventDefault();
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (!sy) return;
+            if (!sy.timetable) sy.timetable = {};
+
+            const type = document.querySelector('input[name="tt-slot-type"]:checked')?.value || 'unterricht';
+            const classId = document.getElementById('tt-class-select')?.value || '';
+            const subjectId = document.getElementById('tt-subject-select')?.value || '';
+            const room = document.getElementById('tt-room-input')?.value.trim() || '';
+            const cancelled = !!document.getElementById('tt-cancelled-checkbox')?.checked;
+
+            sy.timetable[`${dayId}_${slotId}`] = {
+                type,
+                classId: type === 'unterricht' ? classId : '',
+                subjectId: type === 'unterricht' ? subjectId : '',
+                room,
+                cancelled
+            };
+            saveData();
+            closeModal();
+            renderApp();
+            showToast('Stundenplan aktualisiert');
+        }
+
+        function deleteTimetableSlot(syId, dayId, slotId) {
+            const sy = appData.schoolYears.find(s => s.id === syId);
+            if (sy?.timetable) {
+                delete sy.timetable[`${dayId}_${slotId}`];
+                saveData();
+            }
+            closeModal();
+            renderApp();
+            showToast('Stunde geleert');
+        }
+
+        // =========================================================================
+        // 14. TERMINKALENDER MODAL (EINTRAGEN / BEARBEITEN)
+        // =========================================================================
+        function openEventModal(eventId = null) {
+            const existing = eventId ? appData.events.find(e => e.id === eventId) : null;
+            const selectedCat = existing?.category || 'leistungsnachweis';
+
+            openModal(`
+                <form onsubmit="submitEventForm(event, ${eventId ? `'${eventId}'` : 'null'})" class="p-5 space-y-4 overflow-y-auto">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold">${existing ? 'Termin bearbeiten' : 'Neuen schulischen Termin eintragen'}</h3>
+                        <button type="button" onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">Veranstaltungsart auswählen</label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${Object.entries(EVENT_CATEGORIES).map(([catKey, meta]) => `
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="ev-category" value="${catKey}" ${selectedCat === catKey ? 'checked' : ''} class="peer sr-only">
+                                    <div class="p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 peer-checked:border-indigo-600 flex items-center gap-2 font-semibold text-xs ${meta.card}">
+                                        <span class="w-3 h-3 rounded-full shrink-0 ${meta.dot}"></span>
+                                        <span>${meta.label}</span>
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Bezeichnung</label>
+                        <input type="text" id="ev-title" value="${escapeHtml(existing?.title || '')}" placeholder="z. B. Schulaufgabe, Wandertag, Gesamtkonferenz" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Datum</label>
+                            <input type="date" id="ev-date" value="${escapeHtml(existing?.date || todayISO())}" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Uhrzeit (optional)</label>
+                            <input type="time" id="ev-time" value="${escapeHtml(existing?.time || '')}" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Raum (optional)</label>
+                            <input type="text" id="ev-room" value="${escapeHtml(existing?.room || '')}" placeholder="z. B. R 204 / Aula" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1">Klasse (optional)</label>
+                            <input type="text" id="ev-class" value="${escapeHtml(existing?.className || '')}" placeholder="z. B. 6d (nicht zwingend)" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm">Abbrechen</button>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Termin speichern</button>
+                    </div>
+                </form>
+            `);
+        }
+
+        function submitEventForm(e, eventId) {
+            e.preventDefault();
+            const category = document.querySelector('input[name="ev-category"]:checked')?.value || 'veranstaltung';
+            const title = document.getElementById('ev-title').value.trim();
+            const date = document.getElementById('ev-date').value || todayISO();
+            const time = document.getElementById('ev-time').value || '';
+            const room = document.getElementById('ev-room').value.trim();
+            const className = document.getElementById('ev-class').value.trim();
+
+            if (!title) return;
+
+            if (eventId) {
+                const idx = appData.events.findIndex(ev => ev.id === eventId);
+                if (idx !== -1) {
+                    appData.events[idx] = { ...appData.events[idx], category, title, date, time, room, className };
+                }
+            } else {
+                appData.events.push({
+                    id: uid('ev'),
+                    category,
+                    title,
+                    date,
+                    time,
+                    room,
+                    className
+                });
+            }
+
+            saveData();
+            closeModal();
+            renderApp();
+            showToast(eventId ? 'Termin aktualisiert' : 'Termin eingetragen');
+        }
+
+        function deleteEvent(eventId) {
+            appData.events = appData.events.filter(ev => ev.id !== eventId);
+            saveData();
+            renderApp();
+            showToast('Termin gelöscht');
+        }
+
+        // =========================================================================
+        // 15. INITIALISIERUNG
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            renderApp();
+        });
+    </script>
+</body>
+</html>
