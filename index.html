@@ -178,11 +178,6 @@
       border-radius: 8px;
     }
 
-    button:disabled {
-      opacity: 0.42;
-      cursor: not-allowed;
-    }
-
     input, select, textarea {
       font-family: inherit;
       font-size: 0.95rem;
@@ -267,7 +262,6 @@
       flex-direction: column;
       justify-content: space-between;
       gap: 8px;
-      position: relative;
     }
 
     .tile.disabled {
@@ -295,20 +289,9 @@
       gap: 10px;
     }
 
-    .student-row.gender-M {
-      background: var(--gender-m-bg);
-      border-color: var(--gender-m-border);
-    }
-
-    .student-row.gender-W {
-      background: var(--gender-w-bg);
-      border-color: var(--gender-w-border);
-    }
-
-    .student-row.gender-D {
-      background: var(--gender-d-bg);
-      border-color: var(--gender-d-border);
-    }
+    .student-row.gender-M { background: var(--gender-m-bg); border-color: var(--gender-m-border); }
+    .student-row.gender-W { background: var(--gender-w-bg); border-color: var(--gender-w-border); }
+    .student-row.gender-D { background: var(--gender-d-bg); border-color: var(--gender-d-border); }
 
     .badge {
       padding: 2px 7px;
@@ -356,17 +339,8 @@
       border: 1px solid var(--border);
     }
 
-    .avg-box .val {
-      font-size: 1.02rem;
-      font-weight: 800;
-      line-height: 1.25;
-    }
-
-    .avg-box .lbl {
-      font-size: 0.72rem;
-      opacity: 0.9;
-      margin-bottom: 2px;
-    }
+    .avg-box .val { font-size: 1.02rem; font-weight: 800; line-height: 1.25; }
+    .avg-box .lbl { font-size: 0.72rem; opacity: 0.9; margin-bottom: 2px; }
 
     .grade-chip {
       display: inline-flex;
@@ -382,10 +356,6 @@
       font-weight: 700;
       cursor: pointer;
       margin: 3px 5px 3px 0;
-    }
-
-    .grade-chip:hover {
-      opacity: 0.88;
     }
 
     .sub-tabs {
@@ -407,29 +377,12 @@
       white-space: nowrap;
     }
 
-    .sub-tab.active {
-      background: var(--primary);
-      color: #fff;
-    }
+    .sub-tab.active { background: var(--primary); color: #fff; }
 
-    .ma-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 6px;
-    }
+    .ma-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .ma-btn { padding: 10px 4px; font-weight: 800; font-size: 0.9rem; }
 
-    .ma-btn {
-      padding: 10px 4px;
-      font-weight: 800;
-      font-size: 0.9rem;
-    }
-
-    .att-btn-group {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
+    .att-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .att-pill {
       padding: 6px 10px;
       border-radius: 8px;
@@ -446,45 +399,12 @@
     .att-pill.active-late    { background: #ffedd5; border-color: #f97316; color: #9a3412; }
     .att-pill.active-unexcused { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
 
-    .tt-wrapper {
-      overflow-x: auto;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface);
-    }
-
-    table.tt-table {
-      width: 100%;
-      min-width: 720px;
-      border-collapse: collapse;
-    }
-
-    .tt-table th, .tt-table td {
-      border: 1px solid var(--border);
-      padding: 7px;
-      text-align: center;
-      vertical-align: middle;
-    }
-
-    .tt-table th {
-      background: var(--surface-2);
-      font-size: 0.85rem;
-    }
-
-    .tt-time-col {
-      width: 125px;
-      background: var(--surface-2);
-      font-size: 0.78rem;
-      font-weight: 600;
-    }
-
-    .tt-break-row td {
-      background: var(--surface-2);
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 5px;
-    }
+    .tt-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    table.tt-table { width: 100%; min-width: 720px; border-collapse: collapse; }
+    .tt-table th, .tt-table td { border: 1px solid var(--border); padding: 7px; text-align: center; vertical-align: middle; }
+    .tt-table th { background: var(--surface-2); font-size: 0.85rem; }
+    .tt-time-col { width: 125px; background: var(--surface-2); font-size: 0.78rem; font-weight: 600; }
+    .tt-break-row td { background: var(--surface-2); color: var(--text-muted); font-size: 0.78rem; font-weight: 600; padding: 5px; }
 
     .tt-cell {
       height: 58px;
@@ -497,22 +417,11 @@
       align-items: center;
       font-size: 0.82rem;
       font-weight: 700;
-      transition: opacity 0.15s;
     }
 
-    .tt-cell.empty {
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-
+    .tt-cell.empty { color: var(--text-muted); font-weight: 400; }
     .tt-cell.day-ended {
-      background: repeating-linear-gradient(
-        45deg,
-        var(--surface-2),
-        var(--surface-2) 6px,
-        var(--bg) 6px,
-        var(--bg) 12px
-      );
+      background: repeating-linear-gradient(45deg, var(--surface-2), var(--surface-2) 6px, var(--bg) 6px, var(--bg) 12px);
       color: var(--text-muted);
       font-size: 0.75rem;
       font-weight: 500;
@@ -523,59 +432,21 @@
     .tt-cell.type-frei { background: var(--tt-frei); color: #fff; }
     .tt-cell.type-verfuegung { background: var(--tt-verfuegung); color: #18202c; }
     .tt-cell.type-sprechstunde { background: var(--tt-sprechstunde); color: #fff; }
-    .tt-cell.type-ausfall {
-      background: var(--tt-ausfall) !important;
-      color: #fff !important;
-      text-decoration: line-through;
-    }
+    .tt-cell.type-ausfall { background: var(--tt-ausfall) !important; color: #fff !important; text-decoration: line-through; }
 
-    .day-len-ctrl {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      margin-top: 4px;
-    }
+    .day-len-ctrl { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 4px; }
+    .day-len-ctrl button { padding: 2px 7px; font-size: 0.75rem; border-radius: 6px; }
 
-    .day-len-ctrl button {
-      padding: 2px 7px;
-      font-size: 0.75rem;
-      border-radius: 6px;
-    }
-
-    .cal-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 14px;
-      border-radius: 12px;
-      margin-bottom: 9px;
-      color: #fff;
-      gap: 10px;
-    }
-
+    .cal-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-radius: 12px; margin-bottom: 9px; color: #fff; gap: 10px; }
     .cal-item.cat-leistungsnachweis { background: var(--cal-leistungsnachweis); }
     .cal-item.cat-veranstaltung { background: var(--cal-veranstaltung); }
     .cal-item.cat-exkursion { background: var(--cal-exkursion); }
     .cal-item.cat-konferenz { background: var(--cal-konferenz); color: #18202c; }
     .cal-item.cat-sprechstunde { background: var(--cal-sprechstunde); }
 
-    .scale-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.9rem;
-    }
-
-    .scale-table th, .scale-table td {
-      border-bottom: 1px solid var(--border);
-      padding: 9px 10px;
-      text-align: left;
-    }
-
-    .scale-table tr.highlight {
-      background: rgba(37, 99, 235, 0.14);
-      font-weight: 700;
-    }
+    .scale-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .scale-table th, .scale-table td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; }
+    .scale-table tr.highlight { background: rgba(37, 99, 235, 0.14); font-weight: 700; }
 
     nav.bottom-nav {
       position: fixed;
@@ -590,26 +461,9 @@
       z-index: 30;
     }
 
-    .nav-btn {
-      border: none;
-      background: transparent;
-      border-radius: 0;
-      flex-direction: column;
-      gap: 4px;
-      font-size: 0.76rem;
-      color: var(--text-muted);
-      padding: 6px 2px;
-    }
-
-    .nav-btn.active {
-      color: var(--primary);
-      font-weight: 700;
-    }
-
-    .nav-icon {
-      font-size: 1.3rem;
-      line-height: 1;
-    }
+    .nav-btn { border: none; background: transparent; border-radius: 0; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--text-muted); padding: 6px 2px; }
+    .nav-btn.active { color: var(--primary); font-weight: 700; }
+    .nav-icon { font-size: 1.3rem; line-height: 1; }
 
     .modal-backdrop {
       position: fixed;
@@ -622,10 +476,7 @@
       z-index: 50;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
-
+    .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--surface);
       color: var(--text);
@@ -638,25 +489,9 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3);
     }
 
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-    }
-
-    .modal-header h3 {
-      margin: 0;
-      font-size: 1.1rem;
-    }
-
-    .bulk-row {
-      display: grid;
-      grid-template-columns: 1fr auto auto;
-      gap: 6px;
-      align-items: center;
-      margin-bottom: 6px;
-    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-header h3 { margin: 0; font-size: 1.1rem; }
+    .bulk-row { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 6px; }
   </style>
 </head>
 <body>
@@ -854,24 +689,30 @@
     selectedStudentId: null,
     studentSubTab: 'noten',
     ttYearId: null,
-    calcSubject: 'Englisch',
-    calcJgst: '5-10',
+    calcSubjectPreset: 'Englisch',
+    calcJgstPreset: '5-10',
     calcMode: '50', // '50' | '40' | 'oberstufe'
     calcSixThreshold: 33, // Schieberegler für Note-6-Grenze (%)
     calcMaxPoints: 40,
     calcAchievedPoints: ''
   };
 
-  function applyPresetBySubjectAndJgst() {
-    const subj = navState.calcSubject;
-    const jgst = navState.calcJgst;
+  function applyPresetFromSubjectAndJgst() {
+    const subj = navState.calcSubjectPreset;
+    const jgst = navState.calcJgstPreset;
 
     if (jgst === '12-13') {
       navState.calcMode = 'oberstufe';
       navState.calcSixThreshold = 20;
-    } else if (subj === 'Englisch') {
+      return;
+    }
+
+    if (subj === 'Englisch') {
       navState.calcMode = '50';
       navState.calcSixThreshold = 33;
+    } else if (subj === 'Deutsch') {
+      navState.calcMode = '50';
+      navState.calcSixThreshold = 20;
     } else {
       navState.calcMode = '50';
       navState.calcSixThreshold = 20;
@@ -958,14 +799,12 @@
       const simpleInfo = simpleAvg !== null ? pointsToGradeInfo(simpleAvg) : null;
       const totalInfo = totalAvg !== null ? pointsToGradeInfo(totalAvg) : null;
       const isFailing = totalAvg !== null && totalAvg < 4.5;
-
       return { record, saAvg, simpleAvg, totalAvg, saInfo, simpleInfo, totalInfo, isFailing };
     } else {
       const saInfo = saAvg !== null ? decimalToTendencyInfo(saAvg) : null;
       const simpleInfo = simpleAvg !== null ? decimalToTendencyInfo(simpleAvg) : null;
       const totalInfo = totalAvg !== null ? decimalToTendencyInfo(totalAvg) : null;
       const isFailing = totalAvg !== null && totalAvg >= 4.51;
-
       return { record, saAvg, simpleAvg, totalAvg, saInfo, simpleInfo, totalInfo, isFailing };
     }
   }
@@ -1141,11 +980,9 @@
           const calc = calcStudentGrades(st, subj.id, oberstufe);
           let summaryText = 'Schnitt: —';
           if (calc.totalAvg !== null && calc.totalInfo) {
-            if (oberstufe) {
-              summaryText = `${formatTruncated(calc.totalAvg)} P. (${calc.totalInfo.text})`;
-            } else {
-              summaryText = `${formatTruncated(calc.totalAvg)} (${calc.totalInfo.text})`;
-            }
+            summaryText = oberstufe
+              ? `${formatTruncated(calc.totalAvg)} P. (${calc.totalInfo.text})`
+              : `${formatTruncated(calc.totalAvg)} (${calc.totalInfo.text})`;
           }
 
           html += `<div class="student-row gender-${st.gender}" onclick="navState.selectedStudentId='${st.id}'; navState.studentSubTab='noten'; navState.kbStep='studentDetail'; render();">
@@ -1328,52 +1165,60 @@
 
   /* ===================== NOTENSCHLÜSSEL-RECHNER ===================== */
   function openCalculatorView() {
+    // Falls aktuell ein Fach und eine Klasse gewählt sind, direkt als Voreinstellung übernehmen
+    const year = appData.schoolYears.find(y => y.id === navState.selectedYearId);
+    const cls = year ? year.classes.find(c => c.id === navState.selectedClassId) : null;
+    const subj = appData.subjects.find(s => s.id === navState.selectedSubjectId);
+
+    if (subj && (subj.name === 'Englisch' || subj.name === 'Deutsch')) {
+      navState.calcSubjectPreset = subj.name;
+    }
+    if (cls && cls.name) {
+      if (/\bq\s*(12|13)\b/i.test(cls.name)) navState.calcJgstPreset = '12-13';
+      else if (/\b11\b/.test(cls.name)) navState.calcJgstPreset = '11';
+      else navState.calcJgstPreset = '5-10';
+    }
+    applyPresetFromSubjectAndJgst();
     navState.kbStep = 'calculator';
     render();
   }
 
-  function getScaleRows(mode, sixPct) {
-    const threshold = Number(sixPct) || 20;
-
-    if (mode === '50') {
+  function getScaleRowsWithSixThreshold(mode, sixPct) {
+    const sixVal = Number(sixPct);
+    if (mode === 'oberstufe') {
       return [
-        { grade: '1 (sehr gut)', minPct: 87.5, range: '100 % – 87,5 %' },
-        { grade: '2 (gut)', minPct: 75.0, range: '< 87,5 % – 75 %' },
-        { grade: '3 (befriedigend)', minPct: 62.5, range: '< 75 % – 62,5 %' },
-        { grade: '4 (ausreichend)', minPct: 50.0, range: '< 62,5 % – 50 %' },
-        { grade: '5 (mangelhaft)', minPct: threshold, range: `< 50 % – ${String(threshold).replace('.', ',')} %` },
-        { grade: '6 (ungenügend)', minPct: 0.0, isSix: true, range: `< ${String(threshold).replace('.', ',')} % – 0 %` }
+        { grade: '15 Punkte · 1+ (sehr gut)', minPct: 95, range: 'ab 95 %' },
+        { grade: '14 Punkte · 1 (sehr gut)', minPct: 90, range: 'ab 90 %' },
+        { grade: '13 Punkte · 1- (sehr gut)', minPct: 85, range: 'ab 85 %' },
+        { grade: '12 Punkte · 2+ (gut)', minPct: 80, range: 'ab 80 %' },
+        { grade: '11 Punkte · 2 (gut)', minPct: 75, range: 'ab 75 %' },
+        { grade: '10 Punkte · 2- (gut)', minPct: 70, range: 'ab 70 %' },
+        { grade: '9 Punkte · 3+ (befriedigend)', minPct: 65, range: 'ab 65 %' },
+        { grade: '8 Punkte · 3 (befriedigend)', minPct: 60, range: 'ab 60 %' },
+        { grade: '7 Punkte · 3- (befriedigend)', minPct: 55, range: 'ab 55 %' },
+        { grade: '6 Punkte · 4+ (ausreichend)', minPct: 50, range: 'ab 50 %' },
+        { grade: '5 Punkte · 4 (ausreichend)', minPct: 45, range: 'ab 45 %' },
+        { grade: '4 Punkte · 4- (schwach ausreichend)', minPct: 40, range: 'ab 40 %' },
+        { grade: '3 Punkte · 5+ (mangelhaft)', minPct: 33, range: 'ab 33 %' },
+        { grade: '2 Punkte · 5 (mangelhaft)', minPct: 27, range: 'ab 27 %' },
+        { grade: '1 Punkt · 5- (mangelhaft)', minPct: 20, range: 'ab 20 %' },
+        { grade: '0 Punkte · 6 (ungenügend)', minPct: 0, range: '< 20 %' }
       ];
     }
 
-    if (mode === '40') {
-      return [
-        { grade: '1 (sehr gut)', minPct: 85.0, range: '100 % – 85 %' },
-        { grade: '2 (gut)', minPct: 70.0, range: '< 85 % – 70 %' },
-        { grade: '3 (befriedigend)', minPct: 55.0, range: '< 70 % – 55 %' },
-        { grade: '4 (ausreichend)', minPct: 40.0, range: '< 55 % – 40 %' },
-        { grade: '5 (mangelhaft)', minPct: threshold, range: `< 40 % – ${String(threshold).replace('.', ',')} %` },
-        { grade: '6 (ungenügend)', minPct: 0.0, isSix: true, range: `< ${String(threshold).replace('.', ',')} % – 0 %` }
-      ];
-    }
+    const g1 = mode === '40' ? 85.0 : 87.5;
+    const g2 = mode === '40' ? 70.0 : 75.0;
+    const g3 = mode === '40' ? 55.0 : 62.5;
+    const g4 = mode === '40' ? 40.0 : 50.0;
+    const g5 = Math.min(g4, sixVal);
 
     return [
-      { grade: '15 Punkte · 1+ (sehr gut)', minPct: 95, range: 'ab 95 %' },
-      { grade: '14 Punkte · 1 (sehr gut)', minPct: 90, range: 'ab 90 %' },
-      { grade: '13 Punkte · 1- (sehr gut)', minPct: 85, range: 'ab 85 %' },
-      { grade: '12 Punkte · 2+ (gut)', minPct: 80, range: 'ab 80 %' },
-      { grade: '11 Punkte · 2 (gut)', minPct: 75, range: 'ab 75 %' },
-      { grade: '10 Punkte · 2- (gut)', minPct: 70, range: 'ab 70 %' },
-      { grade: '9 Punkte · 3+ (befriedigend)', minPct: 65, range: 'ab 65 %' },
-      { grade: '8 Punkte · 3 (befriedigend)', minPct: 60, range: 'ab 60 %' },
-      { grade: '7 Punkte · 3- (befriedigend)', minPct: 55, range: 'ab 55 %' },
-      { grade: '6 Punkte · 4+ (ausreichend)', minPct: 50, range: 'ab 50 %' },
-      { grade: '5 Punkte · 4 (ausreichend)', minPct: 45, range: 'ab 45 %' },
-      { grade: '4 Punkte · 4- (schwach ausreichend)', minPct: 40, range: 'ab 40 %' },
-      { grade: '3 Punkte · 5+ (mangelhaft)', minPct: 33, range: 'ab 33 %' },
-      { grade: '2 Punkte · 5 (mangelhaft)', minPct: 27, range: 'ab 27 %' },
-      { grade: '1 Punkt · 5- (mangelhaft)', minPct: 20, range: 'ab 20 %' },
-      { grade: '0 Punkte · 6 (ungenügend)', minPct: 0, isSix: true, range: '< 20 %' }
+      { grade: '1 (sehr gut)', minPct: g1, range: `100 % – ${String(g1).replace('.', ',')} %` },
+      { grade: '2 (gut)', minPct: g2, range: `< ${String(g1).replace('.', ',')} % – ${String(g2).replace('.', ',')} %` },
+      { grade: '3 (befriedigend)', minPct: g3, range: `< ${String(g2).replace('.', ',')} % – ${String(g3).replace('.', ',')} %` },
+      { grade: '4 (ausreichend)', minPct: g4, range: `< ${String(g3).replace('.', ',')} % – ${String(g4).replace('.', ',')} %` },
+      { grade: '5 (mangelhaft)', minPct: g5, range: `< ${String(g4).replace('.', ',')} % – ${String(g5).replace('.', ',')} %` },
+      { grade: '6 (ungenügend)', minPct: 0.0, range: `< ${String(g5).replace('.', ',')} % – 0 %` }
     ];
   }
 
@@ -1384,21 +1229,21 @@
   function renderGradeCalculator(mainEl) {
     const maxP = parseFloat(navState.calcMaxPoints) || 0;
     const achP = navState.calcAchievedPoints === '' ? null : parseFloat(navState.calcAchievedPoints);
-    const sixPct = Number(navState.calcSixThreshold) || 20;
-    const rows = getScaleRows(navState.calcMode, sixPct);
+    const rows = getScaleRowsWithSixThreshold(navState.calcMode, navState.calcSixThreshold);
 
     let matchedIdx = -1;
     let pctDisplay = '';
     if (maxP > 0 && achP !== null && !isNaN(achP)) {
       const pct = (achP / maxP) * 100;
       pctDisplay = `${formatTruncated(pct)} %`;
-      if (navState.calcMode !== 'oberstufe' && pct < sixPct) {
-        matchedIdx = rows.findIndex(r => r.isSix);
-      } else {
-        matchedIdx = rows.findIndex(r => !r.isSix && pct + 1e-9 >= r.minPct);
-        if (matchedIdx === -1) matchedIdx = rows.findIndex(r => r.isSix);
-      }
+      matchedIdx = rows.findIndex(r => pct + 1e-9 >= r.minPct);
     }
+
+    const hintText = (navState.calcSubjectPreset === 'Englisch' && navState.calcJgstPreset !== '12-13')
+      ? 'Hinweis Bayern (Moderne Fremdsprachen): Schwellenwert Note 5/6 liegt in der Regel bei 33 %.'
+      : (navState.calcJgstPreset === '12-13'
+          ? 'Hinweis Oberstufe (Jgst. 12/13): Vorgegebenes Notenpunkte-Schema (0–15 Punkte).'
+          : 'Hinweis: Schieberegler für Note-6-Grenze jederzeit individuell anpassbar.');
 
     mainEl.innerHTML = `
       <div class="card">
@@ -1406,21 +1251,22 @@
         <div class="grid-2">
           <div class="form-group" style="margin-bottom:0;">
             <label>Fach</label>
-            <select onchange="navState.calcSubject=this.value; applyPresetBySubjectAndJgst(); render();">
-              <option value="Englisch" ${navState.calcSubject==='Englisch'?'selected':''}>Englisch (Fremdsprache)</option>
-              <option value="Deutsch" ${navState.calcSubject==='Deutsch'?'selected':''}>Deutsch</option>
-              <option value="Sonstiges" ${navState.calcSubject==='Sonstiges'?'selected':''}>Sonstiges Fach</option>
+            <select onchange="navState.calcSubjectPreset=this.value; applyPresetFromSubjectAndJgst(); render();">
+              <option value="Englisch" ${navState.calcSubjectPreset==='Englisch'?'selected':''}>Englisch</option>
+              <option value="Deutsch" ${navState.calcSubjectPreset==='Deutsch'?'selected':''}>Deutsch</option>
+              <option value="Sonstiges" ${navState.calcSubjectPreset==='Sonstiges'?'selected':''}>Anderes Fach</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
             <label>Jahrgangsstufe</label>
-            <select onchange="navState.calcJgst=this.value; applyPresetBySubjectAndJgst(); render();">
-              <option value="5-10" ${navState.calcJgst==='5-10'?'selected':''}>Jgst. 5–10 (Sekundarstufe I)</option>
-              <option value="11" ${navState.calcJgst==='11'?'selected':''}>Jgst. 11 (Einführungsphase)</option>
-              <option value="12-13" ${navState.calcJgst==='12-13'?'selected':''}>Jgst. 12–13 (Oberstufe / Punkte)</option>
+            <select onchange="navState.calcJgstPreset=this.value; applyPresetFromSubjectAndJgst(); render();">
+              <option value="5-10" ${navState.calcJgstPreset==='5-10'?'selected':''}>Jgst. 5 – 10</option>
+              <option value="11" ${navState.calcJgstPreset==='11'?'selected':''}>Jgst. 11</option>
+              <option value="12-13" ${navState.calcJgstPreset==='12-13'?'selected':''}>Jgst. 12 / 13 (Oberstufe)</option>
             </select>
           </div>
         </div>
+        <div class="muted" style="margin-top:10px; font-size:0.82rem;">${hintText}</div>
       </div>
 
       <div class="card">
@@ -1433,19 +1279,11 @@
 
         ${navState.calcMode !== 'oberstufe' ? `
           <div class="form-group" style="margin-bottom:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label style="margin-bottom:0;">Schieberegler: Note-6-Grenze</label>
-              <strong>${sixPct} %</strong>
-            </div>
-            <input type="range" min="10" max="45" step="1" value="${sixPct}"
+            <label>Schieberegler Note-6-Grenze: <strong>${navState.calcSixThreshold} %</strong> (ab hier Note 5, darunter Note 6)</label>
+            <input type="range" min="10" max="45" step="1" value="${navState.calcSixThreshold}"
               oninput="navState.calcSixThreshold=Number(this.value); render();" />
-            <div style="display:flex; gap:6px; margin-top:6px; flex-wrap:wrap;">
-              <button class="small" onclick="navState.calcSixThreshold=20; render();">20 % (Standard)</button>
-              <button class="small" onclick="navState.calcSixThreshold=25; render();">25 %</button>
-              <button class="small" onclick="navState.calcSixThreshold=33; render();">33 % (1/3-Regel)</button>
-            </div>
           </div>
-        ` : `<div class="muted">Beim Oberstufenschlüssel (15–0 Punkte) gelten die festen Prozentvorgaben (0 Punkte &lt; 20 %).</div>`}
+        ` : ''}
       </div>
 
       <div class="card">
@@ -1486,7 +1324,7 @@
               return `<tr class="${idx === matchedIdx ? 'highlight' : ''}">
                 <td><strong>${r.grade}</strong></td>
                 <td>${r.range}</td>
-                <td>${r.isSix ? '< ' + String(roundHalfUp((maxP * sixPct) / 100)).replace('.', ',') + ' P.' : 'ab ' + reqPts + ' P.'}</td>
+                <td>${r.minPct === 0 ? '< ' + String(roundHalfUp((maxP * (navState.calcMode === 'oberstufe' ? 20 : navState.calcSixThreshold)) / 100)).replace('.', ',') + ' P.' : 'ab ' + reqPts + ' P.'}</td>
               </tr>`;
             }).join('')}
           </tbody>
@@ -2282,6 +2120,7 @@
     }
   }
 
+  applyPresetFromSubjectAndJgst();
   render();
 </script>
 </body>
