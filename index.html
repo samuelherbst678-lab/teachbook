@@ -28,13 +28,13 @@
       --gender-d-bg: #e5e7eb;
       --gender-d-border: #cbd5e1;
 
-      /* Grade colors (1..6) */
-      --g1-bg: #15803d; --g1-fg: #ffffff;
-      --g2-bg: #4ade80; --g2-fg: #052e16;
-      --g3-bg: #fef08a; --g3-fg: #422006;
-      --g4-bg: #eab308; --g4-fg: #18202c;
-      --g5-bg: #f97316; --g5-fg: #ffffff;
-      --g6-bg: #dc2626; --g6-fg: #ffffff;
+      /* Dezentere Notenfarben (1..6) */
+      --g1-bg: #166534; --g1-fg: #f0fdf4;
+      --g2-bg: #86efac; --g2-fg: #052e16;
+      --g3-bg: #fef9c3; --g3-fg: #422006;
+      --g4-bg: #fde047; --g4-fg: #18202c;
+      --g5-bg: #fdba74; --g5-fg: #431407;
+      --g6-bg: #fca5a5; --g6-fg: #450a0a;
 
       /* Timetable & Calendar colors */
       --tt-unterricht: #ef4444;
@@ -67,6 +67,13 @@
       --gender-w-border: rgba(248, 113, 113, 0.45);
       --gender-d-bg: rgba(148, 163, 184, 0.22);
       --gender-d-border: rgba(148, 163, 184, 0.45);
+
+      --g1-bg: rgba(22, 101, 52, 0.65); --g1-fg: #dcfce7;
+      --g2-bg: rgba(34, 197, 94, 0.32); --g2-fg: #dcfce7;
+      --g3-bg: rgba(250, 204, 21, 0.24); --g3-fg: #fef9c3;
+      --g4-bg: rgba(234, 179, 8, 0.36); --g4-fg: #fef08a;
+      --g5-bg: rgba(249, 115, 22, 0.38); --g5-fg: #ffedd5;
+      --g6-bg: rgba(239, 68, 68, 0.42); --g6-fg: #fee2e2;
     }
 
     * {
@@ -311,21 +318,21 @@
     }
 
     .badge {
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       background: var(--surface);
       border: 1px solid var(--border);
     }
 
-    /* Grade color classes */
-    .grade-color-1 { background: var(--g1-bg) !important; color: var(--g1-fg) !important; border-color: var(--g1-bg) !important; }
-    .grade-color-2 { background: var(--g2-bg) !important; color: var(--g2-fg) !important; border-color: var(--g2-bg) !important; }
-    .grade-color-3 { background: var(--g3-bg) !important; color: var(--g3-fg) !important; border-color: var(--g3-bg) !important; }
-    .grade-color-4 { background: var(--g4-bg) !important; color: var(--g4-fg) !important; border-color: var(--g4-bg) !important; }
-    .grade-color-5 { background: var(--g5-bg) !important; color: var(--g5-fg) !important; border-color: var(--g5-bg) !important; }
-    .grade-color-6 { background: var(--g6-bg) !important; color: var(--g6-fg) !important; border-color: var(--g6-bg) !important; }
+    /* Dezentere Notenfarben (1..6) */
+    .grade-color-1 { background: var(--g1-bg) !important; color: var(--g1-fg) !important; border-color: rgba(22,101,52,0.35) !important; }
+    .grade-color-2 { background: var(--g2-bg) !important; color: var(--g2-fg) !important; border-color: rgba(34,197,94,0.35) !important; }
+    .grade-color-3 { background: var(--g3-bg) !important; color: var(--g3-fg) !important; border-color: rgba(234,179,8,0.35) !important; }
+    .grade-color-4 { background: var(--g4-bg) !important; color: var(--g4-fg) !important; border-color: rgba(202,138,4,0.4) !important; }
+    .grade-color-5 { background: var(--g5-bg) !important; color: var(--g5-fg) !important; border-color: rgba(249,115,22,0.4) !important; }
+    .grade-color-6 { background: var(--g6-bg) !important; color: var(--g6-fg) !important; border-color: rgba(220,38,38,0.4) !important; }
 
     .fail-banner {
       background: #dc2626;
@@ -342,49 +349,49 @@
       box-shadow: 0 6px 18px rgba(220, 38, 38, 0.35);
     }
 
-    /* Grade Chips & Summary */
+    /* Grade Chips & Summary (etwas kleiner & dezenter) */
     .avg-banner {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      gap: 8px;
       margin-bottom: 14px;
     }
 
     .avg-box {
       background: var(--surface-2);
-      border-radius: 12px;
-      padding: 12px;
+      border-radius: 10px;
+      padding: 9px 10px;
       text-align: center;
       border: 1px solid var(--border);
     }
 
     .avg-box .val {
-      font-size: 1.4rem;
-      font-weight: 800;
+      font-size: 1.08rem;
+      font-weight: 700;
     }
 
     .avg-box .lbl {
-      font-size: 0.78rem;
-      opacity: 0.92;
+      font-size: 0.73rem;
+      opacity: 0.88;
     }
 
     .grade-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 40px;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 9px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      font-weight: 700;
+      font-weight: 600;
+      font-size: 0.8rem;
       cursor: pointer;
-      margin: 4px 6px 4px 0;
+      margin: 3px 5px 3px 0;
     }
 
     .grade-chip:hover {
-      opacity: 0.9;
+      opacity: 0.88;
     }
 
     /* Tabs inside Student View */
@@ -719,6 +726,25 @@
   const DAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
   const MITARBEIT_LEVELS = ['+++', '++', '+', '~', '-', '- -', '- - -'];
 
+  const NORMAL_GRADE_OPTIONS = [
+    { label: '1+', value: 0.7 },
+    { label: '1',  value: 1.0 },
+    { label: '1-', value: 1.3 },
+    { label: '2+', value: 1.7 },
+    { label: '2',  value: 2.0 },
+    { label: '2-', value: 2.3 },
+    { label: '3+', value: 2.7 },
+    { label: '3',  value: 3.0 },
+    { label: '3-', value: 3.3 },
+    { label: '4+', value: 3.7 },
+    { label: '4',  value: 4.0 },
+    { label: '4-', value: 4.3 },
+    { label: '5+', value: 4.7 },
+    { label: '5',  value: 5.0 },
+    { label: '5-', value: 5.3 },
+    { label: '6',  value: 6.0 }
+  ];
+
   const ATTENDANCE_TYPES = {
     present:   { label: 'Anwesend', icon: '✅', cls: 'active-present' },
     excused:   { label: 'Entschuldigt', icon: '🟡✖', cls: 'active-excused' },
@@ -740,19 +766,43 @@
     return /\bq\s*(12|13)\b/i.test(cls.name.trim());
   }
 
+  // Korrekte Oberstufen-Zuordnung: 15-13 Punkte -> 1 (1+, 1, 1-), 12-10 -> 2, 9-7 -> 3, 6-4 -> 4, 3-1 -> 5, 0 -> 6
   function pointsToGradeInt(pts) {
     if (pts === null || pts === undefined || isNaN(pts)) return null;
-    if (pts >= 14) return 1;
+    if (pts >= 13) return 1;
     if (pts >= 10) return 2;
-    if (pts >= 7) return 3;
-    if (pts >= 4) return 4;
-    if (pts >= 1) return 5;
+    if (pts >= 7)  return 3;
+    if (pts >= 4)  return 4;
+    if (pts >= 1)  return 5;
     return 6;
   }
 
-  function gradeIntToApproxAvg(g) {
-    const map = { 1: 1.0, 2: 2.0, 3: 3.0, 4: 4.0, 5: 5.0, 6: 6.0 };
-    return map[g] || null;
+  function pointsToTendencyLabel(pts) {
+    if (pts === null || pts === undefined || isNaN(pts)) return '—';
+    const r = Math.round(pts);
+    const map = {
+      15: '1+', 14: '1', 13: '1-',
+      12: '2+', 11: '2', 10: '2-',
+      9:  '3+', 8:  '3', 7:  '3-',
+      6:  '4+', 5:  '4', 4:  '4-',
+      3:  '5+', 2:  '5', 1:  '5-',
+      0:  '6'
+    };
+    return map[r] || String(pointsToGradeInt(r));
+  }
+
+  function decimalGradeToTendency(num) {
+    if (num === null || num === undefined || isNaN(num)) return '—';
+    let best = NORMAL_GRADE_OPTIONS[0];
+    let minDiff = Math.abs(num - best.value);
+    for (const opt of NORMAL_GRADE_OPTIONS) {
+      const d = Math.abs(num - opt.value);
+      if (d < minDiff) {
+        minDiff = d;
+        best = opt;
+      }
+    }
+    return best.label;
   }
 
   function getGradeColorClass(gradeInt) {
@@ -792,14 +842,14 @@
 
   let navState = {
     tab: 'klassenbuch',
-    kbStep: 'years', // years | classes | subjects | students | studentDetail | calculator
+    kbStep: 'years',
     selectedYearId: null,
     selectedClassId: null,
     selectedSubjectId: null,
     selectedStudentId: null,
-    studentSubTab: 'noten', // noten | mitarbeit | anwesenheit
+    studentSubTab: 'noten',
     ttYearId: null,
-    calcMode: '50', // '50' | '40' | 'oberstufe'
+    calcMode: '50',
     calcMaxPoints: 40,
     calcAchievedPoints: ''
   };
@@ -836,7 +886,6 @@
     if (appData.theme === 'system') applyTheme();
   });
 
-  // Abschneiden auf exakt 2 Nachkommastellen (kein ,67 -> immer ,66)
   function truncateTwo(num) {
     if (num === null || num === undefined || isNaN(num)) return null;
     return Math.floor((num + 1e-9) * 100) / 100;
@@ -889,35 +938,34 @@
       const saGradeInt = saAvg !== null ? pointsToGradeInt(saAvg) : null;
       const simpleGradeInt = simpleAvg !== null ? pointsToGradeInt(simpleAvg) : null;
       const totalGradeInt = totalAvg !== null ? pointsToGradeInt(totalAvg) : null;
-      const approxGradeDecimal = totalGradeInt !== null ? gradeIntToApproxAvg(totalGradeInt) : null;
-      const isFailing = approxGradeDecimal !== null && approxGradeDecimal >= 4.51;
+
+      const saTendency = saAvg !== null ? pointsToTendencyLabel(saAvg) : '—';
+      const simpleTendency = simpleAvg !== null ? pointsToTendencyLabel(simpleAvg) : '—';
+      const totalTendency = totalAvg !== null ? pointsToTendencyLabel(totalAvg) : '—';
+
+      const isFailing = totalGradeInt !== null && totalGradeInt >= 5;
 
       return {
-        record,
-        saAvg,
-        simpleAvg,
-        totalAvg,
-        saGradeInt,
-        simpleGradeInt,
-        totalGradeInt,
-        approxGradeDecimal,
+        record, saAvg, simpleAvg, totalAvg,
+        saGradeInt, simpleGradeInt, totalGradeInt,
+        saTendency, simpleTendency, totalTendency,
         isFailing
       };
     } else {
       const saGradeInt = saAvg !== null ? roundGradeInt(saAvg) : null;
       const simpleGradeInt = simpleAvg !== null ? roundGradeInt(simpleAvg) : null;
       const totalGradeInt = totalAvg !== null ? roundGradeInt(totalAvg) : null;
+
+      const saTendency = saAvg !== null ? decimalGradeToTendency(saAvg) : '—';
+      const simpleTendency = simpleAvg !== null ? decimalGradeToTendency(simpleAvg) : '—';
+      const totalTendency = totalAvg !== null ? decimalGradeToTendency(totalAvg) : '—';
+
       const isFailing = totalAvg !== null && totalAvg >= 4.51;
 
       return {
-        record,
-        saAvg,
-        simpleAvg,
-        totalAvg,
-        saGradeInt,
-        simpleGradeInt,
-        totalGradeInt,
-        approxGradeDecimal: totalAvg,
+        record, saAvg, simpleAvg, totalAvg,
+        saGradeInt, simpleGradeInt, totalGradeInt,
+        saTendency, simpleTendency, totalTendency,
         isFailing
       };
     }
@@ -1087,9 +1135,9 @@
           let summaryText = 'Schnitt: —';
           if (calc.totalAvg !== null) {
             if (oberstufe) {
-              summaryText = `${formatTruncated(calc.totalAvg)} P. (${calc.totalGradeInt})`;
+              summaryText = `${formatTruncated(calc.totalAvg)} P. (${calc.totalTendency})`;
             } else {
-              summaryText = `Schnitt: ${formatTruncated(calc.totalAvg)} (${calc.totalGradeInt})`;
+              summaryText = `Schnitt: ${formatTruncated(calc.totalAvg)} (${calc.totalTendency})`;
             }
           }
 
@@ -1100,7 +1148,7 @@
               ${calc.isFailing ? `<span class="badge grade-color-6" style="margin-left:6px;">⚠️ ≥ 4,51</span>` : ''}
             </div>
             <div style="text-align:right;">
-              <div style="font-weight:800;">${summaryText}</div>
+              <div style="font-weight:700; font-size:0.9rem;">${summaryText}</div>
             </div>
           </div>`;
         });
@@ -1122,8 +1170,12 @@
       `;
 
       if (navState.studentSubTab === 'noten') {
-        const { record, saAvg, simpleAvg, totalAvg, saGradeInt, simpleGradeInt, totalGradeInt, isFailing } =
-          calcStudentGrades(student, subj.id, oberstufe);
+        const {
+          record, saAvg, simpleAvg, totalAvg,
+          saGradeInt, simpleGradeInt, totalGradeInt,
+          saTendency, simpleTendency, totalTendency,
+          isFailing
+        } = calcStudentGrades(student, subj.id, oberstufe);
 
         if (isFailing) {
           html += `<div class="fail-banner">
@@ -1138,15 +1190,15 @@
 
         const totalMainVal = totalAvg === null
           ? '—'
-          : (oberstufe ? `${formatTruncated(totalAvg)} P. (${totalGradeInt})` : `${formatTruncated(totalAvg)} (${totalGradeInt})`);
+          : (oberstufe ? `${formatTruncated(totalAvg)} P. (${totalTendency})` : `${formatTruncated(totalAvg)} (${totalTendency})`);
 
         const saMainVal = saAvg === null
           ? '—'
-          : (oberstufe ? `${formatTruncated(saAvg)} P. (${saGradeInt})` : `${formatTruncated(saAvg)} (${saGradeInt})`);
+          : (oberstufe ? `${formatTruncated(saAvg)} P. (${saTendency})` : `${formatTruncated(saAvg)} (${saTendency})`);
 
         const simpleMainVal = simpleAvg === null
           ? '—'
-          : (oberstufe ? `${formatTruncated(simpleAvg)} P. (${simpleGradeInt})` : `${formatTruncated(simpleAvg)} (${simpleGradeInt})`);
+          : (oberstufe ? `${formatTruncated(simpleAvg)} P. (${simpleTendency})` : `${formatTruncated(simpleAvg)} (${simpleTendency})`);
 
         html += `
           <div class="avg-banner">
@@ -1256,15 +1308,17 @@
       const valNum = Number(item.value);
       if (oberstufe) {
         const gInt = pointsToGradeInt(valNum);
+        const tend = pointsToTendencyLabel(valNum);
         const colorCls = getGradeColorClass(gInt);
         return `<span class="grade-chip ${colorCls}" onclick="modalInspectGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}','${item.id}',true)">
-          ${valNum} P. (${gInt})
+          ${valNum} P. (${tend})
         </span>`;
       } else {
         const gInt = roundGradeInt(valNum);
+        const tend = item.label || decimalGradeToTendency(valNum);
         const colorCls = getGradeColorClass(gInt);
         return `<span class="grade-chip ${colorCls}" onclick="modalInspectGrade('${yearId}','${clsId}','${studentId}','${subjId}','${catKey}','${item.id}',false)">
-          ${String(item.value).replace('.', ',')}
+          ${tend}
         </span>`;
       }
     }).join('');
@@ -1361,7 +1415,7 @@
         ${matchedIdx >= 0 ? `
           <div class="avg-box" style="margin-top:6px; background:var(--primary); color:#fff;">
             <div class="lbl">Ergebnis bei ${String(achP).replace('.', ',')} / ${String(maxP).replace('.', ',')} Punkten (${pctDisplay})</div>
-            <div class="val" style="font-size:1.25rem;">${rows[matchedIdx].grade}</div>
+            <div class="val" style="font-size:1.2rem;">${rows[matchedIdx].grade}</div>
           </div>
         ` : ''}
       </div>
@@ -1612,14 +1666,16 @@
   function modalAddGrade(yearId, clsId, studentId, subjId, catKey, oberstufe) {
     const optionsHtml = oberstufe
       ? Array.from({ length: 16 }, (_, i) => 15 - i).map(p =>
-          `<option value="${p}">${p} Punkte (${pointsToGradeInt(p)})</option>`
+          `<option value="${p}">${p} Punkte (${pointsToTendencyLabel(p)})</option>`
         ).join('')
-      : [1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n}</option>`).join('');
+      : NORMAL_GRADE_OPTIONS.map(opt =>
+          `<option value="${opt.value}" data-label="${opt.label}">${opt.label}</option>`
+        ).join('');
 
     openModal(`
       <div class="modal-header"><h3>${oberstufe ? 'Notenpunkte eintragen' : 'Note eintragen'}</h3><button class="small" onclick="closeModal()">✕</button></div>
       <div class="form-group">
-        <label>${oberstufe ? 'Notenpunkte (0–15)' : 'Note (1 bis 6)'}</label>
+        <label>${oberstufe ? 'Notenpunkte (0–15)' : 'Note mit Tendenz (+ / -)'}</label>
         <select id="gradeVal">${optionsHtml}</select>
       </div>
       <div class="form-group">
@@ -1631,7 +1687,9 @@
         <input id="gradeNote" placeholder="z. B. 1. Schulaufgabe / Grammatik" />
       </div>
       <button class="primary" style="width:100%;" onclick="
-        const val = parseFloat(document.getElementById('gradeVal').value);
+        const sel = document.getElementById('gradeVal');
+        const val = parseFloat(sel.value);
+        const label = sel.options[sel.selectedIndex]?.dataset?.label || '';
         const date = document.getElementById('gradeDate').value || todayISO();
         const note = document.getElementById('gradeNote').value.trim();
         const y = appData.schoolYears.find(x => x.id === '${yearId}');
@@ -1639,7 +1697,7 @@
         const st = c.students.find(x => x.id === '${studentId}');
         if(!st.records) st.records = {};
         if(!st.records['${subjId}']) st.records['${subjId}'] = { schulaufgaben:[], exen:[], ub:[], abfragen:[], sonstiges:[] };
-        st.records['${subjId}']['${catKey}'].push({ id: uid('gr'), value: val, date, note });
+        st.records['${subjId}']['${catKey}'].push({ id: uid('gr'), value: val, label, date, note });
         saveData(); closeModal(); render();
       ">Speichern</button>
     `);
@@ -1652,13 +1710,13 @@
     const item = st.records[subjId][catKey].find(g => g.id === gradeId);
     const valNum = Number(item.value);
     const displayVal = oberstufe
-      ? `${valNum} Punkte (${pointsToGradeInt(valNum)})`
-      : `Note: ${String(item.value).replace('.', ',')}`;
+      ? `${valNum} Punkte (${pointsToTendencyLabel(valNum)})`
+      : `Note: ${item.label || decimalGradeToTendency(valNum)}`;
 
     openModal(`
       <div class="modal-header"><h3>Leistungsdetails</h3><button class="small" onclick="closeModal()">✕</button></div>
       <div class="card" style="background:var(--surface-2); box-shadow:none;">
-        <div style="font-size:1.35rem; font-weight:800;">${displayVal}</div>
+        <div style="font-size:1.25rem; font-weight:800;">${displayVal}</div>
         <div style="margin-top:6px;">📅 <strong>Datum:</strong> ${formatDateDE(item.date)}</div>
         ${item.note ? `<div style="margin-top:4px;">📝 <strong>Thema:</strong> ${item.note}</div>` : ''}
       </div>
